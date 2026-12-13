@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>boss6・76〜90小節頭の視線</title>
+<style>
+body{margin:0;min-height:100vh;overflow:hidden;background:#000 url('../background2.png') center / cover no-repeat;color:#eee;font:14px sans-serif}header{position:fixed;top:0;left:0;right:0;z-index:10;padding:15px 20px;background:#080409d9;display:flex;gap:14px;align-items:center;flex-wrap:wrap}button{padding:8px 14px;color:#eee;background:#291015;border:1px solid #94404a;cursor:pointer}input{width:180px;accent-color:#c93448}#boss6EyeMotion{position:fixed;z-index:0;pointer-events:none;display:none;contain:strict}footer{position:fixed;bottom:0;left:0;z-index:10;padding:12px 20px;color:#ccc;background:#080409bb}
+</style>
+<header><strong>76〜90小節頭：三つの目の視線</strong><button id="play" disabled>準備中</button><button id="reset">先頭へ</button><input aria-label="再生位置" id="seek" type="range" min="0" max="1000" value="0"><output id="position">76小節目</output></header>
+<footer>ゲームと同じ描画処理です。背景は固定したまま、目の内側だけを動かします。</footer>
+<script src="../../../scripts/boss6-eyes.js?v=20261208-eye-gaze-2"></script>
+<script>
+const cycle=3*4*60000/255,duration=14*4*60000/255,play=document.getElementById('play'),seek=document.getElementById('seek'),label=document.getElementById('position');
+let running=false,time=0,origin=0,frame=0;
+function draw(){Boss6Eyes.update(time,0,duration,cycle);seek.value=Math.round(time/duration*1000);label.value=time>=duration?'90小節目：正面に戻る':(76+Math.floor(time/duration*14))+'小節目';}
+function tick(now){time=Math.min(duration,now-origin);draw();if(time<duration&&running)frame=requestAnimationFrame(tick);else{running=false;play.textContent='もう一度再生';}}
+play.onclick=()=>{if(running){running=false;cancelAnimationFrame(frame);play.textContent='再開';return;}if(time>=duration)time=0;origin=performance.now()-time;running=true;play.textContent='一時停止';frame=requestAnimationFrame(tick);};
+document.getElementById('reset').onclick=()=>{running=false;cancelAnimationFrame(frame);time=0;Boss6Eyes.reset();draw();play.textContent='再生';};
+seek.oninput=()=>{running=false;cancelAnimationFrame(frame);time=Number(seek.value)/1000*duration;draw();play.textContent='再開';};
+window.addEventListener('resize',draw);
+Boss6Eyes.preload().then(ready=>{play.disabled=!ready;play.textContent=ready?'再生':'素材を読み込めませんでした';draw();});
+</script></html>

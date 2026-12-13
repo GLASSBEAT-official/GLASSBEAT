@@ -1,0 +1,27 @@
+#roomDialogue{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:linear-gradient(to bottom,#07121a00,#07121abf 24%,#07121ae6) center bottom / 100% 240px no-repeat;color:#e8eff0;box-shadow:none;overflow:hidden;cursor:pointer;font-family:'M PLUS 1',sans-serif}
+#roomDialogue::backdrop{background:transparent}
+#roomDialogue[open]{animation:roomDialogueIn .25s ease-out both}
+.room-dialogue-content{position:absolute;bottom:0;left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(1100px,100%);height:240px;margin:0;display:grid;grid-template-columns:240px minmax(0,1fr) 38px;gap:24px;align-items:center;padding:0 40px 0 0}.room-dialogue-lines{padding:24px 0}
+.room-dialogue-portrait{width:240px;height:240px;display:grid;place-items:center;overflow:hidden;border:0;background:transparent;box-shadow:none}
+.room-dialogue-portrait img{display:block;width:100%;height:100%;object-fit:cover}
+#roomDialogueName{font-size:12px;letter-spacing:.1em;color:var(--dialogue-color)}
+#roomDialogueText{font-size:16px;line-height:1.95;letter-spacing:.035em;margin:9px 0 0;min-height:3.9em}
+#roomDialogueNext{align-self:center;width:38px;height:38px;padding:0;border:0;background:transparent;color:var(--dialogue-color);font:26px/1 sans-serif;cursor:pointer}
+#roomDialogueNext:hover{background:#b2c6cd18}
+@keyframes roomDialogueIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){#roomDialogue{background-size:100% 220px}.room-dialogue-content{grid-template-columns:130px minmax(0,1fr) 28px;gap:10px;height:220px;padding:0 12px 0 0}.room-dialogue-portrait{width:130px;height:220px}.room-dialogue-portrait img{object-fit:cover}#roomDialogueName{font-size:10px}#roomDialogueText{font-size:13px;line-height:1.85;margin-top:5px;min-height:5.55em}#roomDialogueNext{width:28px;height:32px;font-size:21px}}
+@media(prefers-reduced-motion:reduce){#roomDialogue[open]{animation:none}}
+
+#roomDialogue,#roomDialogue .room-dialogue-lines,#roomDialogueName,#roomDialogueText{text-align:left}
+
+#roomDialogue.voice-dialogue .room-dialogue-portrait{display:none}#roomDialogue.voice-dialogue .room-dialogue-content{grid-template-columns:minmax(0,1fr) 38px;padding:0 45px;max-width:900px}
+@media(max-width:600px){#roomDialogue.voice-dialogue .room-dialogue-content{padding:0 20px}}
+
+
+/* Narration occupies the text area without a character portrait column. */
+#roomDialogue.narration-dialogue .room-dialogue-portrait,
+#roomDialogue.narration-dialogue #roomDialogueName{display:none}
+#roomDialogue.narration-dialogue .room-dialogue-content{grid-template-columns:minmax(0,1fr) 38px;padding:0 33px;max-width:900px}
+#roomDialogue.narration-dialogue .room-dialogue-lines{grid-column:1;grid-row:1;min-width:0}
+#roomDialogue.narration-dialogue #roomDialogueNext{grid-column:2;grid-row:1}
+@media(max-width:600px){#roomDialogue.narration-dialogue .room-dialogue-content{grid-template-columns:minmax(0,1fr) 28px;padding:0 16px}}

@@ -3,11 +3,17 @@
 
 <head>
   <meta charset="UTF-8">
+  <script>if(new URLSearchParams(location.search).get('boss6PreviewResume')==='1')document.documentElement.classList.add('boss6PreviewResume');</script>
+  <style>html.boss6PreviewResume::after{content:'';position:fixed;inset:0;background:#000;z-index:100001}</style>
   <link rel="icon" type="image/png" sizes="any" href="assets/favicon.png?v=20260910-1">
   <title>Rhythm Game</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
-  <link rel="stylesheet" href="game.css?v=20261013-2">
+  <link rel="stylesheet" href="life-hud.css?v=20261212-1">
+  <link rel="stylesheet" href="rhythm-lanes.css?v=2">
+  <link rel="stylesheet" href="difficulty-buttons.css?v=20261210-1">
+  <link rel="stylesheet" href="game.css?v=20261212-note-layering">
+  <link rel="stylesheet" href="noesis-background.css?v=5">
 
   <link
   rel="preconnect"
@@ -22,6 +28,13 @@
   href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap"
   rel="stylesheet">
   
+  <link rel="stylesheet" href="scripts/sanctuary/sanctuary-dialogue.css?v=20261125-facility-log-layout-1">
+  <link rel="stylesheet" href="scripts/boss6-trial.css?v=20261213-plus-center-2">
+  <link rel="stylesheet" href="scripts/eclipse-noise.css?v=20261207-1">
+  <script src="scripts/user-offset.js?v=20261212-1"></script>
+  <script src="scripts/developer-unlock.js?v=20261213-1"></script>
+  <script src="scripts/chart-access.js?v=20261213-chart-access"></script>
+  <script src="scripts/chapter6-access.js?v=20261213-2"></script>
 </head>
 
 <body>
@@ -55,6 +68,10 @@
 
   <div id="game">
 
+    <svg class="guardianWarpDefs" width="0" height="0" aria-hidden="true"><defs><filter id="guardianLaneRefraction" x="-20%" y="-5%" width="140%" height="110%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".015 .035" numOctaves="1" seed="8" result="noise"><animate attributeName="baseFrequency" values=".015 .035;.022 .045;.015 .035" dur=".45s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="noise" scale="19" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
+    <div id="guardianLaneWarps" aria-hidden="true"><div id="guardianLaneWarp0" class="guardianLaneWarp"></div><div id="guardianLaneWarp1" class="guardianLaneWarp"></div><div id="guardianLaneWarp2" class="guardianLaneWarp"></div><div id="guardianLaneWarp3" class="guardianLaneWarp"></div><div id="guardianLaneWarp4" class="guardianLaneWarp"></div></div>
+    <div id="noteClipLayer" aria-hidden="true"></div>
+
     <div id="rushEffectLayer"></div>
 
     <div class="lane" id="lane0">
@@ -83,7 +100,9 @@
     <div id="cover"></div>
 
     <h1 id="startText">
+      <span id="guardianSlipCondition">HARD-スリップダメージ</span>
       <span id="song19HardCondition">HARD:GOOD以下でライフが減少</span>
+      <span id="musicNoteHealHint" class="hidden">音符に触れるとHPが100回復</span>
       <span>SPACEを押してスタート</span>
     </h1>
     <div id="scoreArea">
@@ -202,9 +221,10 @@
       </div>
 
       <div id="resultAchievement">
-        <div id="resultAchievementGauge" role="meter" aria-label="達成率" aria-valuemin="0" aria-valuemax="100">
+        <div id="resultAchievementGauge" role="meter" aria-label="最大コンボ区間" aria-valuemin="0" aria-valuemax="100">
           <div id="resultAchievementTrack">
             <div id="resultAchievementFill"></div>
+            <div id="resultAchievementStartMarker"></div>
             <div id="resultAchievementMarker"></div>
           </div>
           <div id="resultAchievementRate"></div>
@@ -349,9 +369,27 @@
 <div id="boss3TempoWarp" aria-hidden="true"></div>
 <div id="boss3FinalWhiteMist" aria-hidden="true"></div>
 
- <script src="loading-tips.js"></script>
-  <script src="partner-data.js?v=20260923-2"></script>
-<script src="game.js?v=20261017-2"></script>
+ <script src="loading-tips.js?v=20261212-fade"></script>
+  <script src="partner-data.js?v=20261205-result-restored-1"></script>
+<script src="noesis-background.js?v=2"></script>
+  <dialog id="roomDialogue" aria-labelledby="roomDialogueName" aria-describedby="roomDialogueText">
+    <div class="room-dialogue-content">
+      <div class="room-dialogue-portrait"><img id="roomDialogueIcon" alt=""></div>
+      <div class="room-dialogue-lines"><span id="roomDialogueName"></span><p id="roomDialogueText" aria-live="polite"></p></div>
+      <button id="roomDialogueNext" type="button" aria-label="次のセリフ">›</button>
+    </div>
+  </dialog>
+<script src="scripts/sanctuary/sanctuary-dialogue.js?v=20261213-chart-access"></script>
+<script src="scripts/sanctuary/sanctuary-guardian-flow.js?v=20261213-chart-access"></script>
+<script src="scripts/game-f13-rays.js?v=20261208-f13-ink-restored-6"></script>
+<script src="scripts/boss6-trial.js?v=20261213-chart-access"></script>
+<script src="scripts/boss6-broken-score.js?v=20261208-broken-score-6"></script>
+<script src="scripts/boss6-eyes.js?v=20261208-eye-gaze-2"></script>
+<script src="scripts/sanctuary-song-unlocks.js?v=20261213-chart-access"></script>
+<script src="scripts/boss6-preview-second.js?v=20261211-14"></script>
+<script src="scripts/guardian-overdrive.js?v=20261210-4"></script>
+<script src="scripts/trial-lane-fault.js?v=20261211-6"></script>
+<script src="game.js?v=20261213-remove-canon-title"></script>
 
 </body>
 

@@ -126,7 +126,7 @@ function forceStartBoss() {
 
   setTimeout(() => {
     location.href =
-      `game.html?song=${BOSS_ID}&difficulty=${selectedDifficulty}&bossChallenge=1&autoStart=1`;
+      (globalThis.ChartAccess?.authorize(`game.html?song=${BOSS_ID}&difficulty=${selectedDifficulty}&bossChallenge=1&autoStart=1`) || (`game.html?song=${BOSS_ID}&difficulty=${selectedDifficulty}&bossChallenge=1&autoStart=1`));
   }, 2500);
 }
 

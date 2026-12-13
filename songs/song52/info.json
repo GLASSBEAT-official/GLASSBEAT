@@ -1,0 +1,20 @@
+{
+  "title": "Noesis",
+  "artist": "まんぼう二等兵",
+   "background":"background.png",
+  "charts":[{"difficulty": "BASIC","level": 7.3,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 10.8, "file": "expert.txt" },{ "difficulty": "FRACTURE", "level": 12.7, "file": "fracture.txt" }],
+       "achievementTitles": [
+  {
+    "id": "song52achieve",
+    "name": "The First Note",
+    "difficulty": ["BASIC","EXPERT"],
+    "condition": "fc"
+  },
+    {
+    "id": "song52achieve",
+    "name": "最後の音符に祝福を",
+    "difficulty": ["FRACTURE"],
+    "condition": "fc"
+  }
+]
+}

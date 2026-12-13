@@ -1,0 +1,10 @@
+#noesisBackground{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:linear-gradient(90deg,#6ec3e336,transparent 35% 65%,#6ec3e336);--noesis-pulse:0}
+#noesisBackground[hidden]{display:none}
+.noesis-side{position:absolute;top:0;bottom:0;width:calc((100vw - 500px)/2);min-width:0;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#9cdbed38,transparent 70%)}
+.noesis-side.left{left:0}.noesis-side.right{right:0}
+.noesis-side svg,.boss6-score-particles{width:100%;height:100%;fill:none;stroke:#b4e9f5;stroke-width:1.1;filter:drop-shadow(0 0 5px var(--noesis-note-glow,#82d9ee88))}
+.noesis-great-circle{position:absolute;left:50%;top:50%;width:max(850px,min(94vw,130vh));height:auto;aspect-ratio:1;transform:translate(-50%,-50%);fill:none;stroke:#b4e9f5;stroke-width:1.5;filter:drop-shadow(0 0 6px #82d9ee88)}
+.noesis-circle{opacity:.35}.chorus .noesis-circle{opacity:calc(.38 + var(--noesis-pulse)*.22)}
+.noesis-rune{stroke:#e2d5a1;stroke-width:2}.noesis-mote,.boss6-score-falling-note .score-note-head,.boss6-score-falling-note .score-note-stem{stroke:var(--noesis-note-color,#e2edce);stroke-width:1.3}
+@media(max-width:500px){.noesis-side{width:0}}
+@media(prefers-reduced-motion:reduce){.noesis-circle{transform:none}.noesis-mote{display:none}}

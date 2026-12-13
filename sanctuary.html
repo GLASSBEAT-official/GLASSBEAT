@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beneath the Blessing</title>
+  <link rel="icon" href="assets/favicon.png">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=DotGothic16&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="sanctuary.css?v=20261205-lab-exit-hover-5">
+  <link rel="stylesheet" href="scripts/sanctuary/sanctuary-dialogue.css?v=20261205-recovery-1">
+  <script>
+    // Restore any snapshot left by the removed temporary lab debug shortcut.
+    (()=>{const key='glassbeatLabDialogueDebugBackupV1';const raw=sessionStorage.getItem(key);if(!raw)return;const saved=JSON.parse(raw);for(const name of Object.keys(localStorage))if(name.startsWith('glassbeatSanctuary'))localStorage.removeItem(name);for(const [name,value]of saved)localStorage.setItem(name,value);sessionStorage.removeItem(key);location.reload();})();
+  </script>
+  <script src="scripts/user-offset.js?v=20261212-1"></script>
+  <script src="scripts/developer-unlock.js?v=20261213-1"></script>
+  <script src="scripts/chapter6-access.js?v=20261213-2"></script>
+  <style>html.chapter6AccessDenied body{visibility:hidden}</style>
+  <script>if(!Chapter6Access.allowed()){document.documentElement.classList.add('chapter6AccessDenied');location.replace('select.html?chapter6Locked=1');}</script>
+  <script src="scripts/chart-access.js?v=20261213-chart-access"></script>
+</head>
+<body>
+  <div class="page-arrival" aria-hidden="true"></div>
+  <div class="atmosphere" aria-hidden="true"></div>
+<main>
+<section id="hallView" aria-label="聖域の広間">
+      <div id="panorama" tabindex="0" aria-label="ドラッグで見回す。左右キーでも操作できます。"><div id="hallWorld" class="hall-world"><div class="stone-floor" aria-hidden="true"></div><div id="wallRing"></div><div id="roomList"></div><div class="arrival-corridor" style="--angle:216deg" aria-label="三人が通ってきた回廊"><svg viewBox="0 0 260 480" role="img" aria-label="奥へ続く石造りの回廊"><defs><clipPath id="corridorOpening"><path d="M16 458V162Q16 80 130 16Q244 80 244 162V458Z"/></clipPath></defs><g clip-path="url(#corridorOpening)"><path fill="#050d12" d="M0 0H260V480H0Z"/><path fill="#18292d" d="M0 0L114 191V334L0 480ZM260 0L146 191V334L260 480Z"/><path fill="#203239" d="M0 480L114 334H146L260 480Z"/><g fill="none" stroke="#698b8155"><path d="M37 440V176Q37 112 130 54Q223 112 223 176V440M68 403V196Q68 153 130 113Q192 153 192 196V403M92 369V215Q92 184 130 158Q168 184 168 215V369M112 338V234Q112 217 130 204Q148 217 148 234V338"/><path d="M0 448H260M26 415H234M52 388H208M77 364H183M97 347H163M130 334V480"/></g><path fill="#c8d8b366" d="M44 185L48 198L44 212L40 198ZM77 215L80 225L77 235L74 225ZM216 185L220 198L216 212L212 198ZM183 215L186 225L183 235L180 225Z"/></g><path d="M16 458V162Q16 80 130 16Q244 80 244 162V458M5 458V160Q5 68 130 4Q255 68 255 160V458" fill="none" stroke="#8ca69b" stroke-width="2"/></svg><span>回廊</span></div><button class="spatial-door great-gate" id="greatGate" style="--angle:72deg" aria-label="大扉"><svg viewBox="0 0 320 400" aria-hidden="true">
+            <path class="gate-stone" d="M34 388V174Q34 92 160 12Q286 92 286 174V388Z"/>
+            <g class="gate-outline"><path d="M34 388V174Q34 92 160 12Q286 92 286 174V388ZM48 388V178Q48 104 160 30Q272 104 272 178V388M66 388V182Q66 120 160 51Q254 120 254 182V388M160 51V388"/><path d="M81 360V190Q81 146 144 95V360ZM176 95Q239 146 239 190V360H176Z"/></g>
+            <g class="gate-runes"><path d="M96 348V224L130 190V320L110 340V252M224 348V224L190 190V320L210 340V252M132 137L160 109L188 137L160 165ZM140 137H180M160 117V157"/></g>
+            <path class="gate-thread thread-0" d="M48 354Q86 332 98 294T160 251"/><path class="gate-thread thread-1" d="M160 170C110 181 113 219 146 237Q155 242 160 251"/><path class="gate-thread thread-2" d="M272 354Q234 332 222 294T160 251"/>
+            <g class="seal-effects" transform="translate(160 251)" aria-hidden="true"><path class="seal-wave" d="M0 -25L25 0L0 25L-25 0Z" style="animation-delay:0s"/><path class="seal-wave" d="M0 -25L25 0L0 25L-25 0Z" style="animation-delay:0.9s"/><path class="seal-wave" d="M0 -25L25 0L0 25L-25 0Z" style="animation-delay:1.8s"/><circle class="seal-particle" r="0.65" style="--px:42.00px;--py:-10.00px;animation-delay:0.00s;animation-duration:2.20s"/><circle class="seal-particle" r="0.89" style="--px:-35.39px;--py:22.42px;animation-delay:-0.17s;animation-duration:2.36s"/><circle class="seal-particle" r="1.13" style="--px:4.72px;--py:-63.79px;animation-delay:-0.34s;animation-duration:2.52s"/><circle class="seal-particle" r="1.37" style="--px:36.51px;--py:37.62px;animation-delay:-0.51s;animation-duration:2.68s"/><circle class="seal-particle" r="0.65" style="--px:-64.99px;--py:-21.50px;animation-delay:-0.68s;animation-duration:2.84s"/><circle class="seal-particle" r="0.89" style="--px:60.75px;--py:-48.64px;animation-delay:-0.85s;animation-duration:3.00s"/><circle class="seal-particle" r="1.13" style="--px:-20.25px;--py:65.33px;animation-delay:-1.02s;animation-duration:2.20s"/><circle class="seal-particle" r="1.37" style="--px:-19.36px;--py:-47.27px;animation-delay:-1.19s;animation-duration:2.36s"/><circle class="seal-particle" r="0.65" style="--px:45.09px;--py:6.47px;animation-delay:-1.36s;animation-duration:2.52s"/><circle class="seal-particle" r="0.89" style="--px:-49.91px;--py:10.60px;animation-delay:-1.53s;animation-duration:2.68s"/><circle class="seal-particle" r="1.13" style="--px:25.43px;--py:-64.34px;animation-delay:-1.70s;animation-duration:2.84s"/><circle class="seal-particle" r="1.37" style="--px:19.75px;--py:52.97px;animation-delay:-1.87s;animation-duration:3.00s"/><circle class="seal-particle" r="0.65" style="--px:-62.30px;--py:-46.10px;animation-delay:-2.04s;animation-duration:2.20s"/><circle class="seal-particle" r="0.89" style="--px:76.18px;--py:-26.75px;animation-delay:-2.21s;animation-duration:2.36s"/><circle class="seal-particle" r="1.13" style="--px:-24.16px;--py:24.36px;animation-delay:-2.38s;animation-duration:2.52s"/><circle class="seal-particle" r="1.37" style="--px:-6.17px;--py:-57.60px;animation-delay:-2.55s;animation-duration:2.68s"/><circle class="seal-particle" r="0.65" style="--px:41.29px;--py:24.80px;animation-delay:-2.72s;animation-duration:2.84s"/><circle class="seal-particle" r="0.89" style="--px:-59.95px;--py:-7.52px;animation-delay:-2.89s;animation-duration:3.00s"/><circle class="seal-particle" r="1.13" style="--px:46.78px;--py:-56.56px;animation-delay:-3.06s;animation-duration:2.20s"/><circle class="seal-particle" r="1.37" style="--px:-3.33px;--py:61.92px;animation-delay:-3.23s;animation-duration:2.36s"/><circle class="seal-particle" r="0.65" style="--px:-49.98px;--py:-69.89px;animation-delay:-3.40s;animation-duration:2.52s"/><circle class="seal-particle" r="0.89" style="--px:41.62px;--py:-4.40px;animation-delay:-3.57s;animation-duration:2.68s"/><circle class="seal-particle" r="1.13" style="--px:-39.40px;--py:17.41px;animation-delay:-3.74s;animation-duration:2.84s"/><circle class="seal-particle" r="1.37" style="--px:11.85px;--py:-62.68px;animation-delay:-3.91s;animation-duration:3.00s"/><circle class="seal-particle" r="0.65" style="--px:29.83px;--py:42.06px;animation-delay:-4.08s;animation-duration:2.20s"/><circle class="seal-particle" r="0.89" style="--px:-62.88px;--py:-30.06px;animation-delay:-4.25s;animation-duration:2.36s"/><circle class="seal-particle" r="1.13" style="--px:65.36px;--py:-40.20px;animation-delay:-4.42s;animation-duration:2.52s"/><circle class="seal-particle" r="1.37" style="--px:-30.11px;--py:61.95px;animation-delay:-4.59s;animation-duration:2.68s"/></g>
+            <path class="seal" d="M160 226L185 251L160 276L135 251ZM160 238L173 251L160 264L147 251Z"/>
+          </svg><span class="gate-caption"><span id="gateStatus">大扉</span><small id="gateCount">0 / 3</small></span></button></div></div>
+      <div class="look-controls"><span id="hallHint" aria-live="polite">ドラッグで見回す · 扉をタップ</span></div>
+    </section>
+    <section id="roomView" hidden aria-label="パズルの部屋">
+      <div class="room-interior">
+        <div class="room-ceiling" aria-hidden="true"></div>
+        <div class="room-side room-side-left" aria-hidden="true"></div><div class="room-side room-side-right" aria-hidden="true"></div>
+        <div class="puzzle-wall">
+          <div class="wall-pier pier-left" aria-hidden="true"></div><div class="wall-pier pier-right" aria-hidden="true"></div>
+          <div class="wall-crystal crystal-left" aria-hidden="true"></div><div class="wall-crystal crystal-right" aria-hidden="true"></div>
+          <div class="wall-tablet"><div class="tablet-corner corner-tl"></div><div class="tablet-corner corner-tr"></div><div class="tablet-corner corner-bl"></div><div class="tablet-corner corner-br"></div><div id="puzzleArt"></div><div id="songUnlockEffect" class="song-unlock-effect" aria-hidden="true"></div><figure id="tabletSong" class="tablet-song" data-song-id="song53" aria-hidden="true"><button class="jacket-touch" type="button" aria-label="Rebirth of the MYTH のジャケット"><img id="tabletSongImage" draggable="false" src="songs/song53/jacket.png" alt="Rebirth of the MYTH のジャケット"><svg class="jacket-pulse" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><path d="M200 12L388 200L200 388L12 200Z"/><path d="M200 12L388 200L200 388L12 200Z"/></svg></button></figure><button id="roomPuzzleReset" class="puzzle-reset" type="button" aria-label="パズルを最初からやり直す">RESET</button></div>
+          <div class="wall-inscription" aria-hidden="true">◇ ── ◇ ── ◇</div>
+        </div>
+        <div class="room-floor" aria-hidden="true"></div>
+      </div>
+      <span id="roomState" class="room-state"></span>
+      <div id="lyraPieces" class="lyra-pieces" role="group" aria-label="床のピース" hidden></div>
+      <div class="room-bottom"><p id="puzzleCaption" role="status" aria-live="polite"></p><div id="roomReward" class="room-reward" hidden><span class="reward-note" aria-hidden="true">♮</span><div><h3 id="rewardTitle"></h3><p id="rewardStatus"></p></div></div><button id="singButton" class="sing-button" hidden>歌う</button><button id="advancePreview" class="preview-step">解決後を見る</button></div>
+    </section>
+    <section id="beyondView" hidden aria-label="光の台座">
+      <div class="beyond-space">
+        <svg class="beyond-scene-art" viewBox="0 0 1000 700" tabindex="0" aria-label="突き当たりの台座と左右へ続く通路">
+          <defs><radialGradient id="junctionLampLight"><stop stop-color="#9eeaf7" stop-opacity=".35"/><stop offset="1" stop-color="#6bcde0" stop-opacity="0"/></radialGradient></defs>
+          <g id="beyondArchitecture" aria-hidden="true"></g>
+          <g id="beyondArrival" class="beyond-arrival" role="button" tabindex="0" aria-label="来た通路を通って広間へ戻る"></g>
+          <g id="beyondPassage" class="beyond-passage" role="button" tabindex="0" aria-label="右の通路へ進む"></g>
+          <g id="beyondLeftPassage" class="beyond-passage" role="button" tabindex="0" aria-label="左の通路へ進む"></g>
+          <g id="beyondPedestal" class="beyond-pedestal" role="button" tabindex="0" aria-label="光の台座を調べる"></g>
+        </svg>
+        <div class="beyond-threshold-shade" aria-hidden="true"></div>
+      </div>
+    </section>
+    <section id="midbossView" hidden aria-label="右側の回廊の奥の部屋">
+      <div id="midbossStage" class="midboss-stage">
+        <svg viewBox="0 0 1000 700" class="midboss-room-art" aria-label="装飾された石造りの部屋と古い楽譜の台座">
+          <defs><radialGradient id="midbossCrystalHalo"><stop stop-color="#b4eeef" stop-opacity=".32"/><stop offset="1" stop-color="#8cc8dc" stop-opacity="0"/></radialGradient></defs>
+          <g id="midbossArchitecture"></g>
+          <g id="midbossScore" class="ancient-score"></g>
+          <g id="midbossResidualLines" class="midboss-residual-lines" fill="none" pointer-events="none" aria-label="不自然に伸び、同じ場所で震える光の線"></g>
+          <g id="midbossLines" class="midboss-power-lines" fill="none"></g>
+          <g id="midbossParticles" class="midboss-room-particles" aria-hidden="true"></g>
+          <g id="midbossLaunchBeam" class="midboss-launch-beam" fill="none" pointer-events="none"></g>
+          <g id="midbossLaunchStaff" class="midboss-launch-staff" fill="none" pointer-events="none"></g>
+        </svg>
+      </div>
+      <div id="midbossInscription" class="midboss-inscription" aria-live="polite" hidden><p></p><p></p></div>
+      <div id="midbossMusic" class="midboss-music" hidden><button id="midbossChallenge" class="sing-button" type="button" disabled>挑戦する</button><p id="midbossLaunchError" role="status" hidden></p></div>
+      <div class="midboss-launch-shade" aria-hidden="true"></div>
+    </section>
+    <section id="muralView" hidden aria-label="壁画の通路">
+      <svg id="muralScene" viewBox="0 0 1000 700" aria-label="左壁の五線譜に人と動植物、結晶に閉じ込められた人が描かれた細長い通路"></svg>
+      <svg id="muralWatchOverlay" viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <p id="muralHint" aria-live="polite">ドラッグで見回す · 奥の入口をタップして進む</p>
+    </section>
+    <section id="securityView" hidden aria-label="警備管理区画"><canvas tabindex="0" id="securityScene" aria-label="隔壁と警備管理設備が配置された石造りの区画"></canvas><div id="securityGuide"></div><button id="securityAuthBack" type="button" hidden>認証機から離れる</button><button id="securityKeys" type="button" hidden>認証キーを確認</button><p id="securityHint"></p><div id="securityControl" hidden role="dialog" aria-modal="true" aria-labelledby="securityControlTitle"><div class="security-control-card"><h2 id="securityControlTitle">警備管理盤</h2><p id="securityTimingStatus" aria-live="polite">緑の範囲で光を止める</p><div id="securityTimingLanes" aria-label="上から順に止める3本の光"></div><button id="securityInspection" type="button">光を止める</button></div></div></section>
+    <section id="storageView" hidden aria-label="物資保管室"><canvas id="storageScene" aria-label="石造りの物資保管室"></canvas><div id="storageGuide"></div><p class="storage-hint">ドラッグで見まわす　気になるところをタップして調べる</p></section>
+    <section id="recordView" hidden aria-label="記録の間">
+      <svg id="recordScene" tabindex="0" viewBox="0 0 1000 700" role="img" aria-label="結晶の光を石壁に映す古代の記録室"></svg>
+      <div class="record-vignette" aria-hidden="true"></div>
+      <p id="recordHint" aria-live="polite"></p>
+    </section>
+    <section id="guardianView" hidden aria-label="警備装置と機密資料室"><canvas id="guardianScene" aria-label="研究施設の搬出通路と警備装置"></canvas><div id="guardianGuide"></div><p id="guardianHint"></p></section>
+    <section id="glassLabView" hidden aria-label="ガラス化研究室"><canvas id="glassLabScene" aria-label="研究室の中央に置かれた演奏の模型と、記録が投影される石壁"></canvas><div id="glassLabGuide"></div><p id="glassLabHint"></p><button id="glassLabLeaveModel" class="glass-lab-leave-model" type="button">模型から離れる</button></section>
+    <section id="performanceLabView" hidden aria-label="演奏制御実験室"><svg id="performanceLabScene" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1000 700" role="img" aria-label="懐中電灯で探索する巨大装置の部屋"></svg><button id="performanceLabKeys" type="button">認証キーを確認</button><p id="performanceLabHint"></p></section>
+    <section id="passageView" hidden aria-label="暗い通路と教団の研究施設"><svg id="passageScene" viewBox="0 0 1000 700" role="img" aria-label="暗闇に浮かぶ巨大な音楽記号と、周囲を囲む機械装置"></svg><button id="passageReturn" class="passage-return text-button" type="button" hidden>記録の間へ戻る</button></section>
+  </main>
+  <button id="facilitySkip" class="facility-skip" type="button" hidden>SKIP▷</button>
+  <div id="passageLightWash" aria-hidden="true"></div>
+  <section id="facilityPreparation" hidden role="dialog" aria-modal="true" aria-labelledby="facilityPreparationTitle">
+    <div class="facility-preparation-card">
+      <h2 id="facilityPreparationTitle">この先は難易度の高いコンテンツです</h2>
+      <p>ノーツを叩きながらハートを操作します。操作しやすいよう、キー配置を一時的に変更することをおすすめします。</p>
+      <div class="facility-preparation-keys" aria-label="左のレーンから D F G H J"><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd><kbd>J</kbd></div>
+      <p class="facility-preparation-note">変更はこのイベント中のみ有効です。</p>
+      <label id="facilityAssistChoice" hidden><input id="facilityAssistEnabled" type="checkbox"> <span id="facilityAssistText"></span></label>
+      <div class="facility-preparation-actions"><button id="facilityUseTemporaryKeys" type="button">D / F / G / H / J に変更して進む</button><button id="facilityKeepKeys" type="button">現在のキー配置で進む</button></div>
+    </div>
+  </section>
+  
+  <div id="isabelFog" class="isabel-fog" aria-hidden="true"><div class="fog-bank fog-bank-one"></div><div class="fog-bank fog-bank-two"></div></div>
+  <div id="entryVeil" aria-hidden="true"></div>
+  <div id="sanctuaryPlayBlack" aria-hidden="true"></div>
+  <div id="sanctuaryPlayJacket" aria-hidden="true"></div>
+  <a id="sanctuaryBack" href="select.html" aria-label="選曲画面に戻る">BACK</a>
+  <div id="difficultyPicker" class="difficulty-picker"><div id="difficultyChoices" class="difficulty-choices" role="group" aria-label="難易度を変更" aria-hidden="true" inert><button class="difficulty-badge" data-sanctuary-difficulty="basic" data-difficulty="basic" aria-label="BASIC" type="button">BA</button><button class="difficulty-badge" data-sanctuary-difficulty="expert" data-difficulty="expert" aria-label="EXPERT" type="button">EX</button><button class="difficulty-badge" data-sanctuary-difficulty="fracture" data-difficulty="fracture" aria-label="FRACTURE" type="button">FR</button></div><button id="sanctuaryDifficultyButton" class="difficulty-setting difficulty-badge" type="button" aria-controls="difficultyChoices" aria-expanded="false">難易度</button></div>
+  <dialog id="sanctuaryDifficultyDialog" aria-labelledby="difficultyTitle" aria-describedby="difficultyNote">
+    <div class="difficulty-content">
+      <span class="difficulty-emblem" aria-hidden="true">◇</span>
+      <h2 id="difficultyTitle">挑戦する難易度を選んでください。</h2>
+      <p id="difficultyNote">（後から変更することも可能です）</p>
+      <div class="difficulty-options">
+        <button type="button" class="difficulty-choice difficulty-basic" data-sanctuary-difficulty="basic"><span>BASIC</span></button>
+        <button type="button" class="difficulty-choice difficulty-expert" data-sanctuary-difficulty="expert"><span>EXPERT</span></button>
+        <button type="button" class="difficulty-choice difficulty-fracture" data-sanctuary-difficulty="fracture"><span>FRACTURE</span></button>
+        
+      </div>
+      <button id="difficultyClose" class="text-button" type="button" hidden>閉じる</button>
+    </div>
+  </dialog>
+  <dialog id="roomDialogue" aria-labelledby="roomDialogueName" aria-describedby="roomDialogueText"><button id="glassLabDialogueLeaveModel" class="glass-lab-leave-model" type="button">模型から離れる</button>
+    <div class="room-dialogue-content">
+      <button id="facilityDialogueSkip" class="facility-skip" type="button" hidden>SKIP▷</button>
+      <div class="room-dialogue-portrait"><img id="roomDialogueIcon" alt=""></div>
+      <div class="room-dialogue-lines"><span id="roomDialogueName"></span><p id="roomDialogueText" aria-live="polite"></p></div>
+      <button id="roomDialogueNext" type="button" aria-label="次のセリフ">›</button>
+    </div>
+  </dialog>
+  <script src="scripts/sanctuary/sanctuary-mirrors.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-song-puzzle.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-lights-out.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-polyomino.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-dialogue.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-audio.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-story.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-entry-transition.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-space.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-gate-rhythm.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-revisit.js?v=20261213-chart-access"></script>
+  <dialog id="performanceLabDocument" aria-labelledby="performanceLabDocumentTitle"><h2 id="performanceLabDocumentTitle"></h2><div id="performanceLabDocumentBody"></div><button id="performanceLabDocumentClose" type="button" aria-label="資料を閉じる">×</button></dialog>
+  <button id="sanctuaryKeys" type="button" hidden>認証キーを確認</button>
+  <dialog id="sanctuaryAuth" aria-label="認証キーの確認"><h2 id="authTitle"></h2><div id="authBody"></div><p id="authFeedback" aria-live="polite"></p><button id="authClose" type="button" aria-label="閉じる">×</button></dialog>
+  <script src="scripts/sanctuary/sanctuary-auth.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-security-timing.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-f13-launch.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-betrayal-ending.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-security.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-storage.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-record-room.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-dark-passage.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-performance-lab.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-guardian-flow.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-glass-renderer.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-glass-lab.js?v=20261213-chart-access"></script>
+  <dialog id="secretRecordsDocument" aria-labelledby="secretRecordsHeading"><header class="secret-record-header"><div><h2 id="secretRecordsHeading">機密資料</h2></div><button id="secretRecordsClose" type="button" aria-label="資料を閉じる">close</button></header><div class="secret-record-content"><nav id="secretRecordsList" aria-label="機密資料一覧"></nav><article id="secretRecordsViewer"><div id="secretRecordsId"></div><h3 id="secretRecordsTitle"></h3><div class="secret-record-divider"></div><p id="secretRecordsBody"></p></article></div></dialog>
+  <script src="secret-records.js?v=20261201-records-menu-3"></script>
+  <script src="scripts/sanctuary/sanctuary-guardian.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-watch.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-mural.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-beyond.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-midboss-data.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-midboss-room.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-midboss-launch.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-midboss.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-gate.js?v=20261213-chart-access"></script>
+  <script src="scripts/sanctuary/sanctuary-midboss-return.js?v=20261213-chart-access"></script>
+  <script>
+    // Release the arrival veil only after all startup handlers selected and rendered the room.
+    window.addEventListener('DOMContentLoaded',()=>{
+      requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('sanctuary-ready')));
+    });
+  </script>
+</body>
+</html>

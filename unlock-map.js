@@ -71,6 +71,13 @@ function isMap04FullyRestored() {
     && activeMapData.pieces.every(piece => clearedPieces.has(piece.id));
 }
 
+function hasBoss5Clear() {
+  try {
+    const saveData=JSON.parse(localStorage.getItem('rhythmGame')||'{}');
+    return Object.values(saveData.boss5||{}).some(record=>record?.cleared===true);
+  } catch(error) { console.warn('Boss5 clear state could not load:',error);return false; }
+}
+
 function activateMap04Gate() {
   if (map04GateActive || !isMap04FullyRestored()) return;
   const board = document.getElementById("mapBoard");
@@ -81,6 +88,10 @@ function activateMap04Gate() {
   board.setAttribute("role", "button");
   board.setAttribute("tabindex", "0");
   board.setAttribute("aria-label", "ゲートに入る（ストーリー5-6へ）");
+
+  const boss5Cleared=hasBoss5Clear();
+  board.classList.toggle("map04GateCleared",boss5Cleared);
+  if(boss5Cleared)return;
 
   const effect = document.createElement("div");
   effect.className = "map04GateEffect";
@@ -1310,6 +1321,9 @@ function renderResearchRecords(preferredRecordIds = []) {
   return selectedButton;
 }
 
+function resetResearchRecordsScroll(){
+  for(const id of ['researchRecordsOverlay','researchRecordsPanel','researchRecordsContent','researchRecordsList','researchRecordViewer']){const element=document.getElementById(id);if(element){element.scrollTop=0;element.scrollLeft=0;}}
+}
 function openResearchRecords(preferredRecordIds = []) {
   if (activeMapData?.showResearchRecords !== true || !researchRecordsOverlay) return;
   const automaticOpen = Array.isArray(preferredRecordIds) && preferredRecordIds.length > 0;
@@ -1328,21 +1342,9 @@ function openResearchRecords(preferredRecordIds = []) {
   const mapScreen = document.getElementById("mapScreen");
   if (mapScreen) mapScreen.inert = true;
   if (researchRecordAutoScrollTimer) clearTimeout(researchRecordAutoScrollTimer);
-  if (automaticOpen && selectedButton && researchRecordsList) {
-    researchRecordAutoScrollTimer = setTimeout(() => {
-      requestAnimationFrame(() => {
-        const listRect = researchRecordsList.getBoundingClientRect();
-        const buttonRect = selectedButton.getBoundingClientRect();
-        const targetScrollTop = researchRecordsList.scrollTop
-          + buttonRect.top - listRect.top
-          - (listRect.height - buttonRect.height) / 2;
-        const maximumScrollTop = Math.max(0, researchRecordsList.scrollHeight - researchRecordsList.clientHeight);
-        researchRecordsList.scrollTop = Math.max(0, Math.min(maximumScrollTop, targetScrollTop));
-        researchRecordAutoScrollTimer = null;
-      });
-    }, 280);
-  }
-  document.getElementById("researchRecordsClose")?.focus();
+  resetResearchRecordsScroll();
+  requestAnimationFrame(resetResearchRecordsScroll);
+  document.getElementById("researchRecordsClose")?.focus({preventScroll:true});
 }
 
 function closeResearchRecords() {

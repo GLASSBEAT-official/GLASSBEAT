@@ -1,0 +1,6 @@
+{
+  "title": "神聖大樹",
+  "artist": "しらいし",
+   "background":"background.png",
+  "charts":[{"difficulty": "BASIC","level": 5,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 9.2, "file": "expert.txt" }]
+}

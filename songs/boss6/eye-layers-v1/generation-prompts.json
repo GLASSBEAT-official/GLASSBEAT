@@ -1,0 +1,26 @@
+{
+  "tool": "built-in image_gen",
+  "source": "../background2.png",
+  "assets": [
+    {
+      "file": "background-base.png",
+      "prompt": "Use case: precise-object-edit. Image 1 is the edit target: the existing black/crimson game background with three eyes. Create a clean animation background plate. Remove ONLY the circular red irises and their black slit pupils from ALL THREE eye sockets (one large upper eye, two smaller lower eyes). Fill those iris areas with a dark, subtly textured crimson-black eye interior continuous with the surrounding socket. Keep every eye's outer almond contour, eyelid edges, eye size, position, all central light spikes, rings, architecture, musical notes, floor reflections, framing, colors, and lighting unchanged. The eye sockets must look empty but still open; do not close them or remove their outlines. No irises, no pupils, no new objects, no lettering. Preserve the original wide 16:9 full canvas, ideally 1680x945; do not crop or reframe. This is a game-layer extraction task, not a redesign."
+    },
+    {
+      "file": "iris-upper.png",
+      "prompt": "Use case: background-extraction. Image 1 is the edit target for a game animation sprite. Extract ONLY the circular red iris and the black vertical slit pupil of the LARGE UPPER eye. Preserve its faceted red texture, black rim and original appearance. Complete its circular edge naturally where the original eyelid occludes it. Remove the eye's almond outline, eyelids, long vertical red light spike, architecture, both lower eyes, and all other scenery. Real transparent background, not black or a checkerboard drawing. Keep the original 16:9 full canvas, ideally 1680x945, with this iris at its original center around x=838,y=350 and original diameter about 156px. All other pixels transparent. Do not center the iris on the canvas, enlarge it, or crop transparent margins. Output one transparent PNG animation layer."
+    },
+    {
+      "file": "iris-lower-left.png",
+      "prompt": "Use case: background-extraction. Image 1 is the edit target for a game animation sprite. Extract ONLY the circular red iris and black vertical slit pupil of the SMALL LOWER LEFT eye as seen by the viewer. Preserve faceted crimson texture, black iris rim, original lighting. Complete the circular edge naturally under the eyelid. Remove almond outline, eyelids, vertical red light spike, other eyes, and all scenery. Real transparent background, not black or a checkerboard drawing. Keep the original 16:9 full canvas, ideally 1680x945, with this iris at its original center around x=682,y=478 and original diameter about 104px. All other pixels transparent. Do not center, enlarge, crop or reframe. Output one transparent PNG animation layer."
+    },
+    {
+      "file": "iris-lower-right.png",
+      "prompt": "Use case: background-extraction. Image 1 is the edit target for a game animation sprite. Extract ONLY the circular red iris and black vertical slit pupil of the SMALL LOWER RIGHT eye as seen by the viewer. Preserve faceted crimson texture, black iris rim, original lighting. Complete the circular edge naturally under the eyelid. Remove almond outline, eyelids, vertical red light spike, other eyes, and all scenery. Real transparent background, not black or a checkerboard drawing. Keep the original 16:9 full canvas, ideally 1680x945, with this iris at its original center around x=995,y=478 and original diameter about 104px. All other pixels transparent. Do not center, enlarge, crop or reframe. Output one transparent PNG animation layer."
+    },
+    {
+      "file": "foreground-frame.png",
+      "prompt": "Use case: background-extraction. Image 1 is the edit target. Make the fixed FOREGROUND overlay for an animation of the three eyes. Extract the three original red almond-shaped eye contours and eyelid edges, plus the bright narrow red vertical light spikes passing IN FRONT of each iris. Keep their original positions, sizes, crisp linework and red glow. Remove all iris disks, slit pupils, dark eye interiors and the rest of the scene: no architecture, musical notes, floor, outer large rings or background shapes. Areas inside the eye contours must be genuinely transparent so independently moving irises can be seen behind. Real transparent PNG, not black or checkerboard. Preserve the original full wide 16:9 canvas, ideally 1680x945. Do not rearrange the three eyes, crop margins, recenter, redesign, or add text."
+    }
+  ]
+}

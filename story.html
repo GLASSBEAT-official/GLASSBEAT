@@ -2,13 +2,25 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <script>if(new URLSearchParams(location.search).get('source')==='boss6Ending')document.documentElement.classList.add('boss6EndingStory');</script>
+  <script>if(new URLSearchParams(location.search).get('source')==='boss6Trial')document.documentElement.classList.add('boss6TrialStory');</script>
+  <style>html.boss6TrialStory,html.boss6TrialStory body{background:#000!important}html.boss6TrialStory #storyBackground{display:none!important}html.boss6TrialStory #chapterSide,html.boss6TrialStory #episodeSide{visibility:hidden}html.boss6TrialStory #readingBackButton,html.boss6TrialStory #storyBackButton{pointer-events:none;opacity:.35}</style>
+  <script>if(new URLSearchParams(location.search).get('source')==='sanctuary'&&window.parent!==window)document.documentElement.classList.add('sanctuaryStoryDocument');</script>
+  <style>html.sanctuaryStoryDocument,html.sanctuaryStoryDocument body{background:transparent!important;color-scheme:normal}html.sanctuaryStoryDocument #storyBackground,html.sanctuaryStoryDocument #storyIntroFade,html.sanctuaryStoryDocument #assetLoadingScreen{display:none!important}</style>
   <link rel="icon" type="image/png" sizes="any" href="assets/favicon.png?v=20260910-1">
   <title>GlassBeat Story</title>
-  <link rel="stylesheet" href="story.css?v=20261012-4">
+  <link rel="stylesheet" href="life-hud.css?v=20261212-1">
+  <link rel="stylesheet" href="scripts/boss6-trial.css?v=20261212-plus-offset">
+  <link rel="stylesheet" href="story.css?v=20261213-release">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400;500;700&family=Orbitron:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="scripts/sanctuary/sanctuary-dialogue.css?v=20261206-narration-layout-2">
+  <script src="scripts/user-offset.js?v=20261212-1"></script>
+  <script src="scripts/developer-unlock.js?v=20261213-1"></script>
+  <script src="scripts/chart-access.js?v=20261213-chart-access"></script>
+  <script src="scripts/chapter6-access.js?v=20261213-2"></script>
 </head>
 <body>
   <div id="assetLoadingScreen" role="status" aria-live="polite">
@@ -37,6 +49,8 @@
     <img src="images/records.png" alt="">
   </button>
 
+  <button id="secretRecordsButton" class="hidden" type="button" aria-label="機密資料を開く" title="機密資料"><img src="images/records.png" alt=""></button>
+
   <div id="episodeArea">
     <div id="episodeList"></div>
     <div id="fragmentEpisodeList"></div>
@@ -50,7 +64,7 @@
   <section id="researchRecordsPanel" role="dialog" aria-modal="true" aria-labelledby="researchRecordsHeading">
     <header id="researchRecordsHeader">
       <div>
-        <span id="researchRecordsKicker">ARCHIVED DOCUMENTS</span>
+        
         <h2 id="researchRecordsHeading">研究記録</h2>
       </div>
       <button id="researchRecordsClose" type="button" aria-label="研究記録を閉じる">close</button>
@@ -145,9 +159,23 @@
   <div id="creditsFade" aria-hidden="true"></div>
 </div>
 
-  <script src="loading-tips.js"></script>
+  <script src="loading-tips.js?v=20261212-fade"></script>
   <script src="partner-data.js?v=20260905-2"></script>
+  <script src="secret-records.js?v=20261212-1"></script>
   <script src="research-records.js?v=20260927-1"></script>
-  <script src="story.js?v=20261016-2"></script>
+  <div id="storyLogBackdrop" aria-hidden="true"></div>
+  <dialog id="roomDialogue" aria-labelledby="roomDialogueName" aria-describedby="roomDialogueText">
+    <button id="storyLogSkipButton" type="button">SKIP</button>
+    <div class="room-dialogue-content">
+      <div class="room-dialogue-portrait"><img id="roomDialogueIcon" alt=""></div>
+      <div class="room-dialogue-lines"><span id="roomDialogueName"></span><p id="roomDialogueText" aria-live="polite"></p></div>
+      <button id="roomDialogueNext" type="button" aria-label="次のセリフ">›</button>
+    </div>
+  </dialog>
+  <script src="scripts/sanctuary/sanctuary-dialogue.js?v=20261213-chart-access"></script>
+  <script src="story-log.js?v=20261213-log-skip"></script>
+  <script src="story-input-guard.js?v=20261206-1"></script>
+  <script src="scripts/boss6-trial.js?v=20261213-chart-access"></script>
+  <script src="story.js?v=20261213-chapter6-title"></script>
 </body>
 </html>

@@ -1,15 +1,29 @@
 const params = new URLSearchParams(window.location.search);
 const currentSong = params.get("song") || "song1";
+const f13IntroMode = currentSong === 'song54' && params.get('f13Intro') === '1';
+document.body.classList.toggle('f13IntroMode', f13IntroMode);
+let f13HudRevealed = false, f13HudRevealAt = null;
 const currentDifficulty = Number(params.get("difficulty")) || 0;
 const scrappedDifficulty = params.get("scrapped") === "1";
-const currentScoreKey = scrappedDifficulty ? "scrapped" : currentDifficulty;
+const selectableChallenge = params.get("challenge") === "1";
+const boss6TrialRequested=params.get('boss6Trial')==='1';
+const boss6TrialState=globalThis.Boss6Trial?.current(params,currentSong,currentDifficulty);
+const boss6TrialMode=Boolean(boss6TrialState);
+let boss6TrialFailed=false;
+let trialBoundaryStartedAt=null,trialBoundaryLastJudgedAt=null;
+let boss6PreviewActive=false,boss6PreviewAudio=null,boss6PreviewVideo=null,boss6PreviewLeaving=false;
+document.body.classList.toggle('boss6TrialMode',boss6TrialMode);
+document.body.classList.toggle('boss6TrialFinal',boss6TrialMode&&currentSong==='boss6');
+document.body.classList.toggle('boss6BlackLanes',boss6TrialMode&&currentSong==='boss6');
+
+
 const bossChallenge = params.get("bossChallenge") === "1";
 const SECRET_SOURCE_SONG = "song3";
 const SECRET_BOSS_SONG = "boss";
 const SECRET_TRIGGER_MEASURE = 94;
 const autoStart = params.get("autoStart") === "1";
 const boss3Intro = params.get("boss3Intro") === "1";
-const userOffset = Number(params.get("userOffset")) || 0;
+const userOffset = globalThis.UserOffset.fromQuery(currentSong,params);
 const storyChallenge = params.get("storyChallenge") === "1";
 const boss2Challenge = params.get("boss2Challenge") === "1";
 const skipStoryIntro = params.get("skipStoryIntro") === "1";
@@ -17,9 +31,20 @@ const bulletChallenge = params.get("bulletChallenge") === "1";
 const boss3Challenge = params.get("boss3Challenge") === "1";
 const unlockChallenge = storyChallenge || bulletChallenge || boss3Challenge;
 const mapMode = params.get("mode") === "map";
+const sanctuaryMode = params.get("mode") === "sanctuary";
+const sanctuaryGuardianEvent = sanctuaryMode && currentSong === 'song57' && params.get('room') === 'guardian';
+const sanctuaryBulletEvent = sanctuaryMode && currentSong === "song48" && params.get("room") === "facility";
+const facilityAssistLevel = sanctuaryBulletEvent ? Math.max(0, Math.min(3, Math.floor(Number(params.get("facilityAssistLevel")) || (params.get("facilityAssist") === "1" ? 2 : 0)))) : 0;
+const facilityAssistEnabled = facilityAssistLevel >= 1;
+let facilityAssistUsed=false,facilityAssistReviving=false;
+const enemylessBulletChallenge = selectableChallenge || sanctuaryBulletEvent;
+document.body.classList.toggle('damageNotesInFront',bulletChallenge||enemylessBulletChallenge);
+const currentScoreKey = enemylessBulletChallenge ? "challenge" : scrappedDifficulty ? "scrapped" : currentDifficulty;
+document.body.classList.toggle('sanctuaryHardGauge', sanctuaryMode && !sanctuaryBulletEvent && !sanctuaryGuardianEvent);
+document.body.classList.toggle('sanctuaryGuardianEvent',sanctuaryGuardianEvent);
 // MAPプレイでは、各楽曲が通常モードで持つ自動分岐よりも
 // MAPの判定・通常リザルトを優先する。MAP専用条件の演出は個別に実行する。
-const suppressAutomaticSongEvents = mapMode;
+const suppressAutomaticSongEvents = mapMode || boss6TrialMode;
 const song19StoryChallenge = boss3Challenge && currentSong === "song19";
 const chapter4StoryChallenge = storyChallenge && currentSong === "song33";
 const song35StoryChallenge = storyChallenge && currentSong === "song35";
@@ -59,9 +84,9 @@ function consumeBoss4AccessTicket() {
     const rawReloadPermit = sessionStorage.getItem(BOSS4_RELOAD_PERMIT_KEY);
     if (!rawReloadPermit) return false;
     const reloadPermit = JSON.parse(rawReloadPermit);
+    // 正規アクセス後のリロードは、6時間経過後も許可する。
     return Number(reloadPermit.difficulty) === currentDifficulty
-      && reloadPermit.chaosIntro === boss4ChaosIntroMode
-      && Number(reloadPermit.expiresAt) >= Date.now();
+      && reloadPermit.chaosIntro === boss4ChaosIntroMode;
   } catch (error) {
     try { sessionStorage.removeItem(BOSS4_ACCESS_TICKET_KEY); } catch (cleanupError) {}
     return false;
@@ -69,6 +94,7 @@ function consumeBoss4AccessTicket() {
 }
 
 const boss4AccessAuthorized = consumeBoss4AccessTicket();
+const chartAccessAuthorized = globalThis.ChartAccess?.consume(params) ?? false;
 if (currentSong === "boss4" && boss4AccessAuthorized) {
   try {
     sessionStorage.setItem(BOSS4_RELOAD_PERMIT_KEY, JSON.stringify({
@@ -80,7 +106,7 @@ if (currentSong === "boss4" && boss4AccessAuthorized) {
     console.warn("boss4 reload permit could not be saved:", error);
   }
 }
-if (!boss4AccessAuthorized) {
+function showLockedChartAccessDenied() {
   const saveData = JSON.parse(localStorage.getItem("rhythmGame") || "{}");
   if (!saveData.unlockedTitles || typeof saveData.unlockedTitles !== "object" || Array.isArray(saveData.unlockedTitles)) {
     saveData.unlockedTitles = {};
@@ -90,8 +116,8 @@ if (!boss4AccessAuthorized) {
       name: "リンクいじりんちゅ",
       category: "special",
       background: "purple",
-      condition: "tamperBoss4Link",
-      acquisitionText: "リンクを直接編集してboss4へアクセス",
+      condition: "tamperLockedChartLink",
+      acquisitionText: "未解禁の難易度・譜面にリンクを直接編集してアクセス",
       unlockedAt: Date.now()
     };
     localStorage.setItem("rhythmGame", JSON.stringify(saveData));
@@ -103,7 +129,7 @@ if (!boss4AccessAuthorized) {
   setTimeout(() => {
     deniedOverlay?.classList.add("leaving");
     setTimeout(() => {
-      location.replace(`select.html?song=boss4&difficulty=${currentDifficulty}`);
+      location.replace(`select.html?song=${currentSong}&difficulty=${currentDifficulty}`);
     }, 520);
   }, 3600);
 }
@@ -145,9 +171,11 @@ let mapAttemptFailed = false;
 let mapAttemptFailureReasons = [];
 let mapPieceChallengeLocked = false;
 let mapHardGaugeFailureTriggered = false;
+let sanctuaryFailureTriggered = false;
+let guardianSlipUntil=0,guardianSlipLast=null,guardianSlipRate=.03,guardianSlipPaintAt=-Infinity;
 
 function isHardGaugeActive() {
-  return song19StoryChallenge || (mapMode && activeMapPiece?.gauge === "hard");
+  return (typeof boss6TrialMode!=='undefined'&&boss6TrialMode) || (sanctuaryMode && !sanctuaryBulletEvent && !sanctuaryGuardianEvent) || song19StoryChallenge || (mapMode && activeMapPiece?.gauge === "hard");
 }
 
 function mapPieceIncludesSong(piece, songId) {
@@ -227,9 +255,12 @@ function preloadCurrentGameImages() {
   const partner = partners[partnerId] || partners.breaka;
 
   return preloadImageAssets([
+    boss6TrialMode && globalThis.Boss6Trial.background,
     song35StoryChallenge && `songs/${currentSong}/backgroundBefore.png`,
     song28Map04Piece5Event && "songs/song28/backgroundB.png",
     boss5IntroMode && "songs/boss5/backgroundB.png",
+    currentSong === "boss6" && "songs/boss6/background2.png",
+    currentSong === "boss6" && "songs/boss6/background3.png",
     boss4ChaosIntroMode && "songs/boss4/background2.png",
     songInfo.background && `songs/${currentSong}/${songInfo.background}`,
     `songs/${currentSong}/jacket.png`,
@@ -289,7 +320,10 @@ function createCustomKeyBinding(code) {
   return { key: code.slice(-1).toLowerCase(), codes: [code] };
 }
 
-const keyBindings = keyLayout === "custom" && savedCustomKeyBindings
+const useFacilityTemporaryKeys = sanctuaryBulletEvent && params.get("temporaryKeys") === "dfghj";
+const keyBindings = useFacilityTemporaryKeys
+  ? ["KeyD", "KeyF", "KeyG", "KeyH", "KeyJ"].map(createCustomKeyBinding)
+  : keyLayout === "custom" && savedCustomKeyBindings
   ? savedCustomKeyBindings.map(createCustomKeyBinding)
   : keyLayout === "alt"
   ? [
@@ -349,7 +383,40 @@ let songInfo = {};
 let rateSongCatalog = [];
 let titleDefinitions = { rateTitles: [], recordTitles: [], specialTitles: [] };
 
+function getChartDisplayDifficulty(chart) {
+  if(isBoss6TrialMysteryDifficulty())return '???';
+  if(typeof boss6TrialMode!=='undefined'&&!boss6TrialMode&&globalThis.Boss6Trial?.isEclipse(chart))return globalThis.Boss6Trial.difficultyName(chart,JSON.parse(localStorage.getItem('rhythmGame')||'{}'));
+  return String(chart?.displayDifficulty || chart?.difficulty || 'BASIC').trim().toUpperCase();
+}
+function isBoss6TrialMysteryDifficulty(){
+  return typeof boss6TrialMode!=='undefined'&&boss6TrialMode&&boss6TrialState.choice===2
+    &&(boss6TrialState.stage===1||(boss6TrialState.stage===2&&!boss6TrialState.eclipseRevealed));
+}
+function applyChartDifficultyStyle(element,chart) {
+  const name=String(chart?.displayDifficulty || chart?.difficulty || 'BASIC').trim().toUpperCase();
+  element.style.background='';element.style.webkitBackgroundClip='';
+  element.style.webkitTextFillColor='';element.style.color='';
+  if(name==='ECLIPSE'||name==='FRACTURE'){
+    element.style.background=name==='ECLIPSE'
+      ? 'linear-gradient(90deg, #F1E7FF 0%, #BDA3E3 55%, #8065AC 100%)'
+      : 'linear-gradient(90deg, #FFB7C5, #B7E0FF)';
+    element.style.webkitBackgroundClip='text';element.style.webkitTextFillColor='transparent';
+  }else element.style.color=name==='EXPERT'?'#FF4444':['SCRAPPED','CHALLENGE'].includes(name)?'#888888':'cyan';
+  applyTrialDifficultyNoise(element);
+}
+
+function applyTrialDifficultyNoise(element){
+  const hidden=isBoss6TrialMysteryDifficulty();
+  element.classList?.toggle('trial-eclipse-noise',Boolean(hidden));
+  const previous=element.querySelector?.('.boss6-secret-noise');
+  if(!hidden){previous?.remove();return;}
+  if(previous)return;
+  const noise=document.createElement('span');noise.className='boss6-secret-noise';noise.setAttribute('aria-hidden','true');
+  noise.innerHTML='<i></i><i></i><i></i>';element.appendChild(noise);
+}
+
 function getCurrentChartInfo() {
+  if (enemylessBulletChallenge) return { difficulty: "CHALLENGE", level: 0, file: "challenge.txt" };
   if (scrappedDifficulty) {
     const configuredLevel = Number(songInfo.scrappedChart?.level);
     return {
@@ -378,6 +445,8 @@ let decodedMusicEnded = false;
 let decodedMusicStopIsIntentional = false;
 const gameOverSE = new Audio("sounds/gameover.mp3");
 gameOverSE.volume = 0.9;
+const trialCrossedSE = new Audio("sounds/crossed.mp3");
+trialCrossedSE.preload="auto";trialCrossedSE.volume=.85;
 const song35PuzzleNoise = new Audio("sounds/noise.mp3");
 song35PuzzleNoise.preload = "auto";
 song35PuzzleNoise.loop = false;
@@ -667,7 +736,8 @@ let perfectScore = 0;
 let goodScore = 0;
 let speedEvents = []; // { timeMs: number, multiplier: number }
 let initialSpeedMultiplier = 1;
-let stopEvents = []; // { startMs, endMs, recoveryEndMs }
+let stopEvents = []; // { startMs, endMs }
+let stopDrawingAdjustments = [];
 let rushEvents = []; // { timeMs: number, active: boolean }
 let rushModeActive = false;
 let rushFadeTimer = null;
@@ -829,7 +899,31 @@ resultBGM.loop = true;
 // ---- ゲーム状態 ----
 let combo = 0;
 let maxCombo = 0;
-let life = 2500;
+const maxComboInterval={judged:0,run:0,runStart:0,max:0,start:0,end:0};
+function recordComboJudgement(success){
+  const state=maxComboInterval;state.judged++;
+  if(!success){state.run=0;state.runStart=0;return;}
+  if(state.run===0)state.runStart=state.judged;
+  state.run++;
+  // Strictly greater preserves the earliest of equal-length intervals.
+  if(state.run>state.max){state.max=state.run;state.start=state.runStart;state.end=state.judged;}
+}
+function renderMaxComboInterval(total){
+  const state=maxComboInterval,visible=state.max>0&&total>0;
+  resultAchievementGauge.hidden=!visible;
+  if(!visible)return;
+  const start=total===1?0:Math.max(0,Math.min(100,(state.start-1)/(total-1)*100));
+  const end=total===1?100:Math.max(start,Math.min(100,(state.end-1)/(total-1)*100));
+  resultAchievementGauge.style.setProperty('--combo-interval-start',start+'%');
+  resultAchievementGauge.style.setProperty('--combo-interval-end',end+'%');
+  resultAchievementGauge.style.setProperty('--combo-interval-width',(end-start)+'%');
+  resultAchievementGauge.style.setProperty('--combo-interval-center',((start+end)/2)+'%');
+  resultAchievementGauge.setAttribute('aria-valuemax',String(total));
+  resultAchievementGauge.setAttribute('aria-valuenow',String(state.max));
+  resultAchievementGauge.setAttribute('aria-valuetext',state.start+'〜'+state.end+'番目／全'+total+'判定、最大'+state.max+'コンボ');
+  resultAchievementRate.textContent='Max Combo:'+maxCombo;
+}
+let life = boss6TrialMode ? boss6TrialState.life : 2500;
 let damageTakenDuringPlay = 0;
 let score = 0;
 let missCount = 0;
@@ -906,7 +1000,7 @@ let boss3HeartFadeStarted = false;
 let lastBulletDamageAt = -Infinity;
 let bulletChallengeCleared = false;
 const bulletDamage = 70;
-const bulletInvincibleMs = 900;
+const bulletInvincibleMs = facilityAssistLevel >= 2 ? 1500 : 900;
 const damageHitboxInsetPx = 10;
 const maxEnemyLife = 1000;
 const dualEnemyDamage = 27;
@@ -938,6 +1032,15 @@ let boss3TempoWarpFinished = false;
 let boss5TempoWarpStarted = false;
 let boss5TempoWarpFinished = false;
 let boss5BackgroundBTransitionStarted = false;
+let boss6Background2Started=false,boss6Background2Wipe=null;
+let boss6EchoState=null;
+let boss6LaneCutState=null;
+let boss6EyeTiming=null;
+let boss6BrokenScoreTiming=null;
+let boss6ReadabilityState=null;
+let boss6LaneReturnState=null;
+let boss6EdgeGlowState=null;
+let boss6HeldState=null,boss6Background3Started=false,boss6Background3Wipe=null;
 let boss5StrongWarpStarted = false;
 let boss5StrongWarpFinished = false;
 let boss5ReturnTransitionPhase = 0;
@@ -990,7 +1093,8 @@ const enemyRecoverySE = new Audio("sounds/dragon.mp3");
 const boss3StartSE = new Audio("sounds/startsound.mp3");
 const bulletEventSE = new Audio("sounds/bulletevent.mp3");
 
-function getDisplayedChartLevel(level) {
+function getDisplayedChartLevel(level, reveal = false) {
+  if (!reveal && typeof boss6TrialMode !== "undefined" && boss6TrialMode && boss6TrialState.stage === 2 && boss6TrialState.choice === 2 && !boss6TrialState.eclipseRevealed) return "?";
   const numericLevel = Number(level) || 0;
   const integerLevel = Math.trunc(numericLevel);
   const decimalDigit = Math.floor((numericLevel - integerLevel) * 10 + Number.EPSILON * 10);
@@ -1038,6 +1142,11 @@ function getChartLineStartMeasure(line) {
 async function loadSongInfo() {
   const infoResponse = await fetch(`songs/${currentSong}/info.json`, { cache: "no-store" });
   songInfo = await infoResponse.json();
+  const save=JSON.parse(localStorage.getItem('rhythmGame')||'{}');
+  const locked=globalThis.ChartAccess?.locked(currentSong,currentDifficulty,songInfo,params,save)===true;
+  const eventAccess=chartAccessAuthorized||(currentSong==='boss4'&&boss4ChaosIntroMode&&boss4AccessAuthorized);
+  if(locked&&!eventAccess){showLockedChartAccessDenied();return false;}
+  if(boss6TrialRequested&&!boss6TrialMode){location.replace('select.html?song=boss6');return false;}
 
   document.getElementById("songTitle").textContent = songInfo.title;
   document.getElementById("songArtist").textContent = songInfo.artist;
@@ -1046,32 +1155,19 @@ async function loadSongInfo() {
   const diffEl = document.getElementById("songDifficulty");
   const concealBoss3ChallengeDifficulty =
     boss3Challenge && currentSong === "song19";
-  diffEl.textContent = concealBoss3ChallengeDifficulty
+  diffEl.textContent = enemylessBulletChallenge ? "CHALLENGE Lv.？" : concealBoss3ChallengeDifficulty
     ? `${currentchart.difficulty} Lv.？`
     : scrappedDifficulty
       ? `SCRAPPED Lv.${currentchart.level > 0 ? getDisplayedChartLevel(currentchart.level) : "？"}`
-      : currentchart.difficulty + " Lv." + getDisplayedChartLevel(currentchart.level);
+      : getChartDisplayDifficulty(currentchart) + " Lv." + getDisplayedChartLevel(currentchart.level);
 
-  if (bulletChallenge) {
+  if (bulletChallenge && !enemylessBulletChallenge) {
     diffEl.style.display = "none";
   } else {
     diffEl.style.display = "";
   }
 
-  diffEl.style.background = "";
-  diffEl.style.webkitBackgroundClip = "";
-  diffEl.style.webkitTextFillColor = "";
-  diffEl.style.color = "";
-
-  if (currentchart.difficulty.toLowerCase() === "expert") {
-    diffEl.style.color = "#FF4444";
-  } else if (currentchart.difficulty.toLowerCase() === "fracture") {
-    diffEl.style.background = "linear-gradient(90deg, #FFB7C5, #B7E0FF)";
-    diffEl.style.webkitBackgroundClip = "text";
-    diffEl.style.webkitTextFillColor = "transparent";
-  } else if (currentchart.difficulty.toLowerCase() === "scrapped") {
-    diffEl.style.color = "#888888";
-  }
+  applyChartDifficultyStyle(diffEl,currentchart);
 
   const initialBackground = song35StoryChallenge
     ? "backgroundBefore.png"
@@ -1087,7 +1183,11 @@ async function loadSongInfo() {
   document.body.style.backgroundImage = "";
 }
 
-  if (currentSong === "boss3") {
+  if (f13IntroMode) {
+    const backgroundB = new Image();
+    backgroundB.src = 'songs/song54/backgroundB.png';
+  }
+  if (boss3Intro && currentSong === "boss3") {
     boss3Background3Preload = new Image();
     boss3Background3Preload.src = "songs/boss3/background3.png";
 
@@ -1107,7 +1207,7 @@ async function loadChart() {
   const response = await fetch(`songs/${currentSong}/${chartFile}`);
   let text = await response.text();
 
-  if (boss3Intro && currentSong === "boss3") {
+  if ((boss3Intro || selectableChallenge) && currentSong === "boss3") {
     boss3BranchDifficultyIndex = getBoss3BranchDifficultyIndex();
     const branchChart = songInfo.charts?.[boss3BranchDifficultyIndex];
     if (branchChart?.file) {
@@ -1235,7 +1335,7 @@ for (const line of lines) {
   const endMs = getNoteTime(measure, [endPosition, 1]) + offset;
   const durationMs = Math.max(0, endMs - startMs);
   if (durationMs > 0) {
-    stopEvents.push({ startMs, endMs, recoveryEndMs: endMs + durationMs });
+    stopEvents.push({ startMs, endMs });
   }
 }
 stopEvents.sort((a, b) => a.startMs - b.startMs);
@@ -1252,8 +1352,8 @@ function getBaseSpeedMultiplierAt(timeMs) {
 function getStopSpeedFactorAt(timeMs) {
   for (const event of stopEvents) {
     if (timeMs >= event.startMs && timeMs < event.endMs) return 0;
-    if (timeMs >= event.endMs && timeMs < event.recoveryEndMs) return 2;
   }
+  // STOPは描画のみを停止する。終了後の追い付き加速は行わない。
   return 1;
 }
 
@@ -1261,7 +1361,6 @@ const visualSpeedBoundaries = new Set(baseSpeedEvents.map(event => event.timeMs)
 for (const event of stopEvents) {
   visualSpeedBoundaries.add(event.startMs);
   visualSpeedBoundaries.add(event.endMs);
-  visualSpeedBoundaries.add(event.recoveryEndMs);
 }
 speedEvents = [...visualSpeedBoundaries]
   .sort((a, b) => a - b)
@@ -1299,8 +1398,8 @@ rushEvents.sort((a, b) => a.timeMs - b.timeMs);
       for (let i = 1; i + 3 < parts.length; i += stride) {
         points.push({
           hitTime: getNoteTime(Number(parts[i]), parts[i + 1].split("/").map(Number)) + offset,
-          x: Math.max(0, Math.min(1, Number(parts[i + 2]))),
-          width: Math.max(1, Math.min(10, Number(parts[i + 3] || 2))),
+          x: Math.max(-.6, Math.min(1.6, Number(parts[i + 2]))),
+          width: Math.max(0, Math.min(10, Number(parts[i + 3] ?? 2))),
           curve: stride === 5 ? (parts[i + 4] || "linear") : "linear"
         });
       }
@@ -1338,7 +1437,7 @@ rushEvents.sort((a, b) => a.timeMs - b.timeMs);
         type: "damage",
         shape: parts[0] === "damageDiamond" ? "diamond" : "circle",
         hitTime: hitTime + offset,
-        x: Math.max(0, Math.min(1, Number(parts[3]))),
+        x: Math.max(-.6, Math.min(1.6, Number(parts[3]))),
         size: Number(parts[4] || 42),
         spawned: false,
         active: false
@@ -1361,6 +1460,9 @@ rushEvents.sort((a, b) => a.timeMs - b.timeMs);
         division: parts[1].split("/").map(Number),
         type: "dual",
         contracting: parts.includes("shrink"),
+        moving: parts.includes("move"),
+        extendLeft: Math.max(0, Math.min(3, Math.round(Number(parts.find(p => p.startsWith("extend="))?.slice(7).split("|")[0]) || 0))),
+        extendRight: Math.max(0, Math.min(3, Math.round(Number(parts.find(p => p.startsWith("extend="))?.slice(7).split("|")[1]) || 0))),
         hitTime: hitTime + offset,
         spawned: false
       });
@@ -1374,13 +1476,25 @@ rushEvents.sort((a, b) => a.timeMs - b.timeMs);
     // long
     if (parts.includes("long")) {
       const hitTime = getNoteTime(Number(parts[0]), parts[1].split("/").map(Number));
-      const endTime = getNoteTime(Number(parts[4]), parts[5].split("/").map(Number));
+      const originalEndTime = getNoteTime(Number(parts[4]), parts[5].split("/").map(Number));
+      // long,...,shrink,measure,division: contract the tail after the head passes.
+      const shrinkIndex = parts.indexOf("shrink");
+      const shrinkEndMeasure = shrinkIndex >= 6 ? Number(parts[shrinkIndex + 1]) : NaN;
+      const shrinkEndDivision = shrinkIndex >= 6
+        ? (parts[shrinkIndex + 2] || "").split("/").map(Number) : [];
+      const shrinkEndTime = shrinkEndDivision.length === 2 && shrinkEndDivision[1] > 0
+        ? getNoteTime(shrinkEndMeasure, shrinkEndDivision) : NaN;
+      const contracting = Number.isFinite(shrinkEndTime)
+        && shrinkEndTime > hitTime && shrinkEndTime < originalEndTime;
+      const endTime = contracting ? shrinkEndTime : originalEndTime;
       chart.push({
         lane: Number(parts[2]),
         measure: Number(parts[0]),
         division: parts[1].split("/").map(Number),
-        endMeasure: Number(parts[4]),
-        endDivision: parts[5].split("/").map(Number),
+        endMeasure: contracting ? shrinkEndMeasure : Number(parts[4]),
+        endDivision: contracting ? shrinkEndDivision : parts[5].split("/").map(Number),
+        contracting,
+        originalEndTime: originalEndTime + offset,
         type: "long",
         hitTime: hitTime + offset,
         endTime: endTime + offset,
@@ -1436,7 +1550,7 @@ if (!suppressAutomaticSongEvents && currentSong === SECRET_SOURCE_SONG && !secre
   }
 
   if (currentSong === "boss3") {
-    const effectiveBoss3Difficulty = boss3Intro && Number.isInteger(boss3BranchDifficultyIndex)
+    const effectiveBoss3Difficulty = (boss3Intro || selectableChallenge) && Number.isInteger(boss3BranchDifficultyIndex)
       ? boss3BranchDifficultyIndex
       : currentDifficulty;
     const boss3Difficulty = String(
@@ -1468,6 +1582,15 @@ if (!suppressAutomaticSongEvents && currentSong === SECRET_SOURCE_SONG && !secre
 }
 
 function getVisualOffsetFromTime(targetMs) {
+  let visual = getBaseVisualOffsetFromTime(targetMs);
+  for (const adjustment of stopDrawingAdjustments) {
+    const span = Math.max(0, Math.min(visual, adjustment.endVisual) - adjustment.startVisual);
+    visual -= span * (1 - adjustment.scale);
+  }
+  return visual;
+}
+
+function getBaseVisualOffsetFromTime(targetMs) {
   // 基本速度での1msあたりのpx
   const basePxPerMs = distance / travelTime;
 
@@ -1932,13 +2055,18 @@ function updateLifeBar() {
     r = 255;
     g = Math.floor(255 * (percent / 50));
   }
-  lifeFill.style.backgroundColor = `rgb(${r}, ${g}, 0)`;
+  if(!boss6TrialMode&&!sanctuaryGuardianEvent)lifeFill.style.backgroundColor = `rgb(${r}, ${g}, 0)`;
 
-  if (unlockChallenge) {
+  if (unlockChallenge || boss6TrialMode) {
   const damageRate = 1 - life / maxLife;
   const spread = Math.floor(160 * damageRate);
   const alpha = Math.min(0.75, damageRate * 0.85);
 
+  if(boss6TrialMode){
+    const vignette=document.getElementById('damageVignette');
+    if(vignette&&currentSong!=='boss6')vignette.style.opacity=String(alpha);
+    return;
+  }
   document.getElementById("damageVignette").style.boxShadow =
     `inset 0 0 ${spread}px rgba(255, 0, 0, ${alpha})`;
 }
@@ -1955,7 +2083,7 @@ function updateComboGlow() {
 let comboBounceAnimation = null;
 
 function updateComboText(value) {
-  if (bulletChallenge) return;
+  if (bulletChallenge && !enemylessBulletChallenge) return;
   if (song35FinalTrialDistortionActive && started) return;
   comboText.textContent = value;
 
@@ -2099,6 +2227,8 @@ function applyJudgementRecoverySkill(judge) {
 }
 
 function applyEmergencyHealSkill() {
+  if(boss6TrialMode&&life<=0)return;
+  if (sanctuaryMode && life <= 0) return;
   if (isBoss3UnlockPlay() || emergencyHealUsed || !activePartnerSkill) return;
   if (activePartnerSkill.type !== "emergencyHeal") return;
 
@@ -2109,8 +2239,36 @@ function applyEmergencyHealSkill() {
   healLife(Number(activePartnerSkill.amount || 0), { allowRevive: true });
 }
 
+function tryFacilityAssistRevive() {
+  if(!facilityAssistEnabled||facilityAssistUsed||sanctuaryFailureTriggered||showResult.called)return false;
+  facilityAssistUsed=true;facilityAssistReviving=true;paused=true;pauseStartedAt=performance.now();
+  for(const key of Object.keys(keys))keys[key]=false;
+  if(musicStarted)pauseMusicPlayback();
+  document.body.classList.add('facility-assist-reviving');
+  const resume=async()=>{
+    try{await SanctuaryRoomDialogue.say(1,['「ここで止まっちゃダメ！頑張れ、私たちもついてる！」']);}
+    finally{
+      life=Math.max(1,Math.round(maxLife/2));updateLifeBar();spawnLifeHealParticles();
+      if(started){const duration=performance.now()-pauseStartedAt;gameStartTime+=duration;if(musicEndedAtPerformance!==null)musicEndedAtPerformance+=duration;}
+      lastBulletDamageAt=performance.now();heartPlayer?.classList.add('invincible');
+      setTimeout(()=>heartPlayer?.classList.remove('invincible'),bulletInvincibleMs);
+      document.body.classList.remove('facility-assist-reviving');lastHeartKeyboardMoveAt=null;facilityAssistReviving=false;paused=false;
+      if(musicStarted&&!isMusicPlaybackEnded())playMusicPlayback();
+    }
+  };
+  resume();return true;
+}
+
 function checkFailure() {
+  if(boss6TrialMode&&typeof currentSong!=="undefined"&&currentSong==="boss6")return;
+  if(boss6TrialMode&&life<=0){triggerBoss6TrialFailure();return;}
+  if (life <= 0 && tryFacilityAssistRevive()) return;
+  if (selectableChallenge || facilityAssistReviving) return;
   if (life <= 0) {
+    if (sanctuaryMode) {
+      triggerSanctuaryFailure();
+      return;
+    }
     if (unlockChallenge) {
   if (boss3Challenge && currentSong === "song19") {
     const saveData = JSON.parse(localStorage.getItem("rhythmGame") || "{}");
@@ -2149,6 +2307,29 @@ function checkFailure() {
     comboText.style.display = "none";
     failedText.style.opacity = "1";
   }
+}
+
+function triggerSanctuaryFailure() {
+  if (sanctuaryFailureTriggered || showResult.called) return;
+  sanctuaryFailureTriggered = true;
+  if(sanctuaryGuardianEvent)clearGuardianSlip();
+  if(sanctuaryBulletEvent){try{const key='glassbeatFacilityFailuresV1';localStorage.setItem(key,String(Math.min(999,(Number(localStorage.getItem(key))||0)+1)));}catch(error){console.warn(error);}}
+  started = false;
+  normalClearReady = false;
+  for (const key of Object.keys(keys)) keys[key] = false;
+  pauseButton.disabled = true;
+  comboText.style.display = 'none';
+  fadeOutAudio(music, 900);
+  gameOverSE.currentTime = 0;
+  gameOverSE.play().catch(error => console.warn('gameover play failed:', error));
+  document.getElementById('unlockFailShutter')?.classList.add('close');
+  const failed = document.getElementById('unlockFailedText');
+  if (failed) {
+    failed.textContent = 'UNLOCK FAILED';
+    failed.classList.remove('silenced');
+    failed.style.opacity = '1';
+  }
+  setTimeout(() => { location.href = sanctuaryBulletEvent ? 'sanctuary.html?return=facility-failed' : sanctuaryGuardianEvent ? 'sanctuary.html?return=guardian-failed' : 'sanctuary.html'; }, 1800);
 }
 
 function triggerMapHardGaugeFailure() {
@@ -2219,6 +2400,41 @@ function flashDamageVignette() {
   setTimeout(() => damageVignette.classList.remove("bulletHitFlash"), 240);
 }
 
+function triggerBoss6TrialFailure(){
+  if(!boss6TrialMode||boss6TrialFailed||(typeof currentSong!=="undefined"&&currentSong==="boss6"))return;
+  
+  globalThis.TrialLaneFault?.reset();
+  boss6TrialFailed=true;document.getElementById("trialBoundaryCrossed")?.remove();document.getElementById("trialBoundaryDim")?.remove();clearGuardianSlip();started=false;starting=true;normalClearReady=false;
+  for(const key of Object.keys(keys))keys[key]=false;
+  pauseButton.disabled=true;pauseMusicPlayback();
+  gameOverSE.currentTime=0;gameOverSE.play().catch(()=>{});
+  globalThis.Boss6Trial.failure();
+}
+function clearGuardianSlip(){guardianSlipUntil=0;guardianSlipLast=null;guardianSlipRate=.03;guardianSlipPaintAt=-Infinity;document.body.classList.remove('guardianSlipActive');}
+
+function armGuardianSlip(good=false){
+  if(!(sanctuaryGuardianEvent||(typeof boss6TrialMode!=='undefined'&&boss6TrialMode))||life<=0||sanctuaryFailureTriggered||showResult.called)return;
+  const now=getCurrentMs();
+  // A GOOD refreshes only its light effect; an active MISS keeps its full strength.
+  if(good&&guardianSlipLast!==null&&now<guardianSlipUntil&&guardianSlipRate>.006)return;
+  if(guardianSlipLast!==null)updateGuardianSlip(now);
+  if(life<=0||sanctuaryFailureTriggered||showResult.called)return;
+  guardianSlipRate=good?.006:.03;guardianSlipUntil=now+(good?1000:5000);guardianSlipLast=now;document.body.classList.add('guardianSlipActive');
+}
+
+function updateGuardianSlip(now){
+  if(!(sanctuaryGuardianEvent||(typeof boss6TrialMode!=='undefined'&&boss6TrialMode))||guardianSlipLast===null||paused||!started)return;
+  if(sanctuaryFailureTriggered||showResult.called||life<=0){clearGuardianSlip();return;}
+  const elapsed=Math.max(0,Math.min(now,guardianSlipUntil)-guardianSlipLast);guardianSlipLast=now;
+  if(elapsed>0){
+    const damage=elapsed*guardianSlipRate;damageTakenDuringPlay+=damage;life=Math.max(0,life-damage);
+    if(typeof activePartnerSkill!=='undefined'&&activePartnerSkill?.type==='emergencyHeal'&&!emergencyHealUsed&&life<Number(activePartnerSkill.threshold??200))applyEmergencyHealSkill();
+    if(now-guardianSlipPaintAt>=50||now>=guardianSlipUntil||life<=0){guardianSlipPaintAt=now;updateLifeBar();}
+    if(life<=0)checkFailure();
+  }
+  if(now>=guardianSlipUntil)clearGuardianSlip();
+}
+
 function applyMiss(showText = true) {
   if (showText) {
     showJudgeText("Miss...", "#FF4444");
@@ -2226,12 +2442,13 @@ function applyMiss(showText = true) {
   if (mapMode) {
     flashDamageVignette();
   }
+  recordComboJudgement(false);
   combo = 0;
   if (!song35FinalTrialDistortionActive) comboText.textContent = "0 Combo";
   // song35のStory Challengeも、最終ミッションが表示中なら通常プレイ同様にライフを減らす。
   const song35FinalMissionActive = song35StoryChallenge && isSong35FinalPuzzleReady();
   if (!boss3Intro && (!song35StoryChallenge || song35FinalMissionActive)) {
-    const missDamage = isHardGaugeActive() ? 60 : 70;
+    const missDamage = facilityAssistLevel >= 3 ? 0 : isHardGaugeActive() ? 60 : 70;
     damageTakenDuringPlay += missDamage;
     life -= missDamage;
     if (life < 0) life = 0;
@@ -2239,6 +2456,7 @@ function applyMiss(showText = true) {
     updateLifeBar();
     checkFailure();
   }
+  armGuardianSlip();
   if (song35FinalTrialDistortionActive) updateSong35FinalTrialCountdown(getCurrentMs());
   missCount++;
   updateComboGlow();
@@ -2254,9 +2472,12 @@ function applyHardGaugeGoodDamage() {
   applyEmergencyHealSkill();
   updateLifeBar();
   checkFailure();
+  if(typeof boss6TrialMode!=="undefined"&&boss6TrialMode)armGuardianSlip(true);
 }
 
 function healLife(amount, { allowRevive = false } = {}) {
+  if(boss6TrialMode&&(boss6TrialFailed||life<=0))return;
+  if (sanctuaryMode && (sanctuaryFailureTriggered || life <= 0)) return;
   // boss3初回プレイはライフが減らない特別演出。すべての回復経路をここでも遮断し、
   // 回復パーティクルの生成や同期ずれが新しいスキル経由で再発するのを防ぐ。
   if (isBoss3UnlockPlay()) return;
@@ -2272,6 +2493,7 @@ function healLife(amount, { allowRevive = false } = {}) {
 }
 
 function spawnLifeHealParticles() {
+  if (f13IntroMode && !f13HudRevealed && !(typeof boss6TrialMode !== "undefined" && boss6TrialMode)) return;
   const lifeBar = document.getElementById("lifeBar");
   if (!lifeBar) return;
 
@@ -2359,12 +2581,12 @@ function showDualAttackEffects(note) {
 }
 
 function damageEnemyFromDual(note) {
-  if (!bulletChallenge || note.type !== "dual" || enemyLife <= 0) return;
+  if (!bulletChallenge || enemylessBulletChallenge || note.type !== "dual" || enemyLife <= 0) return;
   enemyLife = Math.max(0, enemyLife - dualEnemyDamage);
   updateEnemyLifeBar();
   showDualAttackEffects(note);
   if (enemyLife === 0) {
-    document.getElementById("enemyMissionComplete")?.classList.remove("hidden");
+    if (!enemylessBulletChallenge) document.getElementById("enemyMissionComplete")?.classList.remove("hidden");
   }
 }
 
@@ -2380,7 +2602,7 @@ function enterChallengeFailure(message) {
 }
 
 function showBulletEnemyFailure() {
-  if (!bulletChallenge || enemyLife <= 0 || bulletEnemyFailureShown) return;
+  if (!bulletChallenge || enemylessBulletChallenge || enemyLife <= 0 || bulletEnemyFailureShown) return;
   bulletEnemyFailureShown = true;
   enterChallengeFailure("敵のライフが0になっていません");
 }
@@ -2713,6 +2935,7 @@ function saveBulletChallengeClear() {
 }
 
 async function startBulletFinalEvent() {
+  if (enemylessBulletChallenge) { showResult(); return; }
   if (bulletFinalEventStarted) return;
   bulletFinalEventStarted = true;
   saveBulletChallengeClear();
@@ -2783,7 +3006,120 @@ function getNormalYFromTime(hitTime, currentMs) {
   return judgeY - (hitVisual - currentVisual);
 }
 
+function prepareStopDrawingAdjustments() {
+  const notes = [...chart, ...damageNotes].sort((a, b) => a.hitTime - b.hitTime);
+  stopDrawingAdjustments = [];
+  // 停止位置の下限。先頭ノーツがこれより判定線側に入り込まないようにする。
+  const stopLowerLimitY = Math.min(document.getElementById("game").clientHeight * 0.4, judgeY - 1);
+  for (const event of stopEvents) {
+    const firstNote = notes.find(note => note.hitTime > event.endMs);
+    if (!firstNote) continue;
+    const startVisual = getVisualOffsetFromTime(event.startMs);
+    const endVisual = getVisualOffsetFromTime(firstNote.hitTime);
+    const span = endVisual - startVisual;
+    const desiredSpan = judgeY - stopLowerLimitY;
+    if (span <= 0 || Math.abs(span - desiredSpan) < 0.001) continue;
+    // 再開から先頭の判定時刻までの描画距離を拡大・縮小する。
+    // 停止中は先頭が下限に収まり、再開後は判定時刻にちょうど到達する。
+    // endVisual以降は補正量が一定になるため、先頭通過と同時に元の速度へ戻る。
+    // 出現時刻も同じ描画距離から逆算するので、境界で位置は飛ばない。
+    stopDrawingAdjustments.push({
+      startVisual,
+      endVisual,
+      scale: desiredSpan / span
+    });
+  }
+}
+
+function getReverseTravelDistance() {
+  return boss4ReverseChartTiming?.travelDistance ?? (distance * 1.45 + 240);
+}
+
+function configureSong50ReverseTiming(timing) {
+  const firstNote = [...chart, ...damageNotes]
+    .filter(note => note.hitTime >= timing.firstHitMs)
+    .reduce((first, note) => !first || note.hitTime < first.hitTime ? note : first, null);
+  if (!firstNote) return;
+
+  const targetY = 100;
+  const holdMs = timing.resumeMs - timing.stopMs;
+  const minimumReverseMs = (timing.stopMs - timing.reverseStartMs) * 0.75;
+  let earliest = timing.reverseStartMs + minimumReverseMs + holdMs;
+  let latest = firstNote.hitTime;
+  // 通常流下と同じ位置で再開できる時刻を探す。成立しなければ元の小節指定を使う。
+  if (targetY < judgeY && earliest < latest
+      && getNormalYFromTime(firstNote.hitTime, earliest) <= targetY
+      && getNormalYFromTime(firstNote.hitTime, latest) >= targetY) {
+    for (let i = 0; i < 50; i++) {
+      const middle = (earliest + latest) / 2;
+      if (getNormalYFromTime(firstNote.hitTime, middle) < targetY) earliest = middle;
+      else latest = middle;
+    }
+    timing.resumeMs = (earliest + latest) / 2;
+    timing.stopMs = timing.resumeMs - holdMs;
+  }
+  // 先頭ノーツの出発点をレーン下端の少し外にして逆走距離と速度を抑える。
+  const firstStopY = getNormalYFromTime(firstNote.hitTime, timing.resumeMs);
+  timing.travelDistance = Math.max(0, Math.min(
+    distance * 0.8,
+    judgeY + 120 - firstStopY
+  ));
+}
+
+let f13ReverseState = null;
+function triggerF13ReverseNotes(note, judgedMs) {
+  if (currentSong !== 'song54' || f13ReverseState || note.type !== 'long') return;
+  if (Math.abs(note.hitTime - (getNoteTime(75, [0, 1]) + offset)) > 1) return;
+  const endMs = getNoteTime(75, [3, 4]) + offset;
+  if (judgedMs >= endMs) return;
+  const firstMs = getNoteTime(76, [0, 1]) + offset, lastMs = getNoteTime(77, [0, 1]) + offset;
+  const targets = chart.filter(n => n.hitTime >= firstMs && n.hitTime < lastMs);
+  if (!targets.length) return;
+  // Endpoint positions and velocity come from the real scroll map, including speed x0.5.
+  const endPositions = targets.map(n => getNormalYFromTime(n.hitTime, endMs));
+  const anchor = Math.max(...endPositions), startAnchor = Math.max(judgeY - 18, anchor + 24);
+  const positions = new Map();
+  for (const n of targets) {
+    const endY = getNormalYFromTime(n.hitTime, endMs);
+    positions.set(n.hitTime, {startY:startAnchor + (endY-anchor)*.06, endY,
+      endVelocity:(getNormalYFromTime(n.hitTime,endMs+1)-getNormalYFromTime(n.hitTime,endMs-1))/2});
+    if (!n.spawned) {
+      n.active=true;n.holding=false;n.holdResult=null;n.endJudged=false;
+      if(n.element)n.element.style.visibility='visible';else createNote(n);
+      if(!notes.includes(n))notes.push(n);n.spawned=true;
+    }
+    if(n.element)n.element.style.visibility='visible';
+  }
+  f13ReverseState={startMs:judgedMs,endMs,positions};
+}
+function shouldHideF13ReverseNote(note) {
+  return currentSong === 'song54' && !f13ReverseState
+    && note.hitTime>=getNoteTime(76,[0,1])+offset
+    && note.hitTime<getNoteTime(77,[0,1])+offset;
+}
+function getF13ReverseY(hitTime, currentMs) {
+  const state=f13ReverseState,p=state?.positions.get(hitTime);
+  if(!p||currentMs>=state.endMs)return null;
+  const duration=state.endMs-state.startMs,t=Math.max(0,Math.min(1,(currentMs-state.startMs)/duration));
+  const delta=p.endY-p.startY,finishVelocity=p.endVelocity*duration;
+  // A quadratic expands the compressed chart upward, then matches normal downward velocity.
+  return p.startY+(2*delta-finishVelocity)*t+(finishVelocity-delta)*t*t;
+}
+
+function isF13SlowLong(note) {
+  return currentSong === 'song54' && note.type==='long' && Math.abs(note.hitTime-(getNoteTime(75,[0,1])+offset))<1;
+}
+function getF13SlowLongY(note,currentMs) {
+  if(currentMs<note.hitTime)return getNormalYFromTime(note.hitTime,currentMs);
+  return judgeY+(currentMs-note.hitTime)*(distance/travelTime)*.5;
+}
+
 function getYFromTime(hitTime, currentMs = getCurrentMs()) {
+  if(currentSong==='boss6'){
+    const held=getBoss6HeldY(hitTime,currentMs);if(held!==null)return held;
+  }
+  const f13Y = getF13ReverseY(hitTime,currentMs);
+  if(f13Y !== null)return f13Y;
   const timing = boss4ReverseChartTiming;
   const isReverseTarget = timing
     && hitTime >= timing.firstHitMs
@@ -2793,7 +3129,7 @@ function getYFromTime(hitTime, currentMs = getCurrentMs()) {
     return getNormalYFromTime(hitTime, currentMs);
   }
 
-  // 117小節目1/4で通常の流下に戻しても位置が飛ばないよう、
+  // 再開時に通常の流下に戻しても位置が飛ばないよう、
   // その時点の本来位置を逆走の終点とする。
   const reversalY = getNormalYFromTime(hitTime, timing.resumeMs);
   if (currentMs >= timing.stopMs) return reversalY;
@@ -2802,12 +3138,27 @@ function getYFromTime(hitTime, currentMs = getCurrentMs()) {
     (currentMs - timing.reverseStartMs) / (timing.stopMs - timing.reverseStartMs)
   ));
   // 画面下のさらに外側から一気にせり上がらせ、逆走する譜面を長く・速く見せる。
-  const reverseTravelDistance = distance * 1.45 + 240;
+  const reverseTravelDistance = getReverseTravelDistance();
   const belowLaneY = reversalY + reverseTravelDistance;
   return belowLaneY + (reversalY - belowLaneY) * progress;
 }
 
 function getSpawnTimeFromHitTime(hitTime) {
+  if (stopDrawingAdjustments.length > 0) {
+    const hitVisual = getVisualOffsetFromTime(hitTime);
+    let earliest = hitTime - travelTime;
+    let latest = hitTime;
+    // 圧縮した間隔でも、必ず画面外から出現する時刻を逆算する。
+    for (let i = 0; i < 32 && hitVisual - getVisualOffsetFromTime(earliest) < distance; i++) {
+      earliest = hitTime - (hitTime - earliest) * 2;
+    }
+    for (let i = 0; i < 50; i++) {
+      const middle = (earliest + latest) / 2;
+      if (hitVisual - getVisualOffsetFromTime(middle) > distance) earliest = middle;
+      else latest = middle;
+    }
+    return (earliest + latest) / 2;
+  }
   const basePxPerMs = distance / travelTime;
   const hitVisual = getVisualOffsetFromTime(hitTime);
   const spawnVisual = hitVisual - distance;
@@ -2854,13 +3205,17 @@ function prepareGameplaySpawnQueues() {
     // 逆走中に画面へ入るノーツだけを先行生成する。129小節目までを一括で
     // DOM化すると譜面更新が重くなるため、画面外のノーツは通常の生成時刻を保つ。
     const reversalY = getNormalYFromTime(hitTime, timing.resumeMs);
-    const reverseTravelDistance = distance * 1.45 + 240;
+    const reverseTravelDistance = getReverseTravelDistance();
     return reversalY >= spawnY - reverseTravelDistance - 80
       && reversalY <= judgeY + 120;
   };
 
   for (const note of chart) {
     note.spawnTime = getSpawnTimeFromHitTime(note.hitTime);
+    if(currentSong==='boss6'&&boss6HeldState&&note.hitTime>=boss6HeldState.from){
+      const heldY=getBoss6HeldY(note.hitTime,boss6HeldState.start);
+      if(heldY!==null&&heldY>=spawnY-80)note.spawnTime=boss6HeldState.start;
+    }
     if (shouldPreloadBoss4ReverseNote(note.hitTime)) {
       note.spawnTime = Math.min(note.spawnTime, boss4ReverseChartTiming.reverseStartMs);
     }
@@ -2912,7 +3267,7 @@ function primeInitialNoteRendering() {
 
 function isContractingDual(noteData) {
   const measure = Number(noteData?.measure);
-  if (noteData?.type !== "dual") return false;
+  if (noteData?.type !== "dual" || noteData.moving) return false;
   return noteData.contracting === true || (
     boss4ChaosIntroMode
     && measure >= 66
@@ -2920,13 +3275,23 @@ function isContractingDual(noteData) {
   );
 }
 
+function getDualApproachProgress(y) {
+  const endY=judgeY-50,span=Math.max(1,endY-spawnY);
+  const t=Math.max(0,Math.min(1,(y-spawnY)/span));
+  return t*t*(3-2*t);
+}
+function updateMovingDual(noteData) {
+  if(noteData.type!=='dual'||!noteData.moving||!noteData.element)return;
+  const target=noteData.contractingDualTargetLeft,width=noteData.contractingDualTargetWidth;
+  const from=500-target-width,t=getDualApproachProgress(noteData.y);
+  noteData.element.style.left=(from+(target-from)*t)+'px';
+  noteData.element.style.width=width+'px';
+}
+
 function updateContractingDual(noteData) {
   if (!isContractingDual(noteData) || !noteData.element) return;
 
-  const contractionEndY = judgeY - 50;
-  const fallDistance = Math.max(1, contractionEndY - spawnY);
-  const rawProgress = Math.max(0, Math.min(1, (noteData.y - spawnY) / fallDistance));
-  const shrinkProgress = rawProgress * rawProgress * (3 - 2 * rawProgress);
+  const shrinkProgress = getDualApproachProgress(noteData.y);
   const fullLaneLeft = 10;
   const fullLaneWidth = 480;
   const targetLeft = noteData.contractingDualTargetLeft;
@@ -2955,10 +3320,24 @@ function updateBoss5Measure88LongExtension(noteData, currentMs) {
   if (progress >= 1) noteData.boss5VisualExtension = false;
 }
 
+function updateContractingLong(noteData, currentMs) {
+  if (!noteData.contracting || !noteData.element) return;
+  const progress = Math.max(0, Math.min(1,
+    (currentMs - noteData.hitTime) / (noteData.endTime - noteData.hitTime)));
+  const startVisual = getVisualOffsetFromTime(noteData.hitTime);
+  const originalEndVisual = getVisualOffsetFromTime(noteData.originalEndTime);
+  const targetEndVisual = getVisualOffsetFromTime(noteData.endTime);
+  // Halve the excess tail length so contraction stays gentle within the fixed duration.
+  const initialEndVisual = targetEndVisual + (originalEndVisual - targetEndVisual) * 0.5;
+  noteData.length = initialEndVisual + (targetEndVisual - initialEndVisual) * progress
+    - startVisual + longStartVisualOffsetPx;
+  noteData.element.style.height = noteData.length + "px";
+}
+
 function createNote(noteData, { hidden = false } = {}) {
+  hidden = hidden || shouldHideF13ReverseNote(noteData);
   const note = noteElementPool.pop() || document.createElement("div");
-  note.className = "note";
-  note.removeAttribute("style");
+  note.className = "note";  note.removeAttribute("style");
   note.replaceChildren();
   if (hidden) {
     note.style.visibility = "hidden";
@@ -2975,8 +3354,13 @@ function createNote(noteData, { hidden = false } = {}) {
 
  if (noteData.type === "long") {
   const startVisual = getVisualOffsetFromTime(noteData.hitTime);
-  const endVisual = getVisualOffsetFromTime(noteData.endTime);
-  const fullVisualLength = (endVisual - startVisual) + longStartVisualOffsetPx;
+  const targetEndVisual = getVisualOffsetFromTime(noteData.endTime);
+  const endVisual = noteData.contracting
+    ? targetEndVisual + (getVisualOffsetFromTime(noteData.originalEndTime) - targetEndVisual) * 0.5
+    : targetEndVisual;
+  const fullVisualLength = isF13SlowLong(noteData)
+    ? (noteData.endTime-noteData.hitTime)*(distance/travelTime)*.5+longStartVisualOffsetPx
+    : (endVisual - startVisual) + longStartVisualOffsetPx;
   if (isBoss5Measure88ExtendingLong(noteData)) {
     const initialEndTime = getNoteTime(88, [1, 8]) + offset;
     noteData.boss5InitialVisualLength = Math.max(
@@ -2996,8 +3380,8 @@ function createNote(noteData, { hidden = false } = {}) {
 }
 
   if (noteData.type === "dual") {
-    const minLane = Math.min(...noteData.lanes);
-    const maxLane = Math.max(...noteData.lanes);
+    const minLane = Math.min(...noteData.lanes) - (noteData.extendLeft || 0);
+    const maxLane = Math.max(...noteData.lanes) + (noteData.extendRight || 0);
     const laneSpan = maxLane - minLane + 1;
     const noteWidth = laneSpan * 100 - 20;
     noteData.contractingDualTargetLeft = minLane * 100 + 10;
@@ -3019,14 +3403,16 @@ function createNote(noteData, { hidden = false } = {}) {
 
   noteData.element = note;
 
-  const laneIndex = noteData.lanes ? noteData.lanes[0] : noteData.lane;
+  const laneIndex = noteData.lanes ? Math.min(...noteData.lanes) - (noteData.extendLeft || 0) : noteData.lane;
 
     const game = document.getElementById("game");
 
-  note.style.left = isContractingDual(noteData)
+  note.style.left = noteData.type==='dual'&&noteData.moving
+    ? (500-noteData.contractingDualTargetLeft-noteData.contractingDualTargetWidth)+'px'
+    : isContractingDual(noteData)
     ? "10px"
     : (laneIndex * 100 + 10) + "px";
-  game.appendChild(note);
+  document.getElementById("noteClipLayer").appendChild(note);
 }
 
 function releaseNoteElement(noteData) {
@@ -3095,11 +3481,11 @@ function createDamageNote(noteData, { hidden = false } = {}) {
     note.className = "musicCollectNote";
     note.textContent = noteData.symbol;
     if (hidden) note.style.visibility = "hidden";
-    note.style.fontSize = noteData.size + "px";
+    note.style.fontSize = (noteData.size * (noteData.symbol === "♪" ? 1.4 : 1.15)) + "px";
     note.style.left = (noteData.x * 500) + "px";
     note.style.top = spawnY + "px";
     noteData.element = note;
-    document.getElementById("game").appendChild(note);
+    document.getElementById("noteClipLayer").appendChild(note);
     return;
   }
   note.classList.add("damageNote", noteData.shape || "circle");
@@ -3109,7 +3495,7 @@ function createDamageNote(noteData, { hidden = false } = {}) {
   note.style.left = (noteData.x * 500) + "px";
   note.style.top = spawnY + "px";
   noteData.element = note;
-  document.getElementById("game").appendChild(note);
+  document.getElementById("noteClipLayer").appendChild(note);
 }
 
 let damageMarbleFilterCount = 0;
@@ -3175,12 +3561,12 @@ function createDamageLongNote(noteData) {
   svg.appendChild(polygon);
   noteData.element = svg;
   noteData.polygon = polygon;
-  game.appendChild(svg);
+  document.getElementById("noteClipLayer").appendChild(svg);
 }
 
 function getDamageLongPointEdges(point) {
-  const width = Math.max(1, Math.min(10, Number(point.width || 2)));
-  const left = Math.max(0, Math.min(10 - width, point.x * 10)) * 50;
+  const width = Math.max(0, Math.min(10, Number(point.width ?? 2)));
+  const left = Math.max(-6, Math.min(16 - width, point.x * 10)) * 50;
   const right = left + width * 50;
   return {
     left,
@@ -3258,6 +3644,12 @@ function pointToSegmentDistance(px, py, ax, ay, bx, by) {
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
 
+// Keep low-speed challenge charts from becoming harder solely through visual crowding.
+function getDamageCollisionScale() {
+  if (!isHeartDodgeModeActive()) return 1;
+  return Math.min(1, Math.max(.1, (Number(speed) || 10) / 10));
+}
+
 function heartHitsDamageLong(note) {
   const heartY = heartCenterY;
   const heartVisualSize = 52;
@@ -3275,7 +3667,7 @@ function heartHitsDamageLong(note) {
     );
 
     const damageRadius = Math.max(0, widthPx / 2 - damageHitboxInsetPx);
-    if (distance <= damageRadius + heartVisualSize * 0.28) {
+    if (distance <= (damageRadius + heartVisualSize * 0.28) * getDamageCollisionScale()) {
       return true;
     }
   }
@@ -3288,6 +3680,7 @@ function isHeartDodgeModeActive() {
 }
 
 function updateHeartFromPointer(clientX) {
+  if(facilityAssistReviving)return;
   if (!isHeartDodgeModeActive() || !heartPlayer) return;
   if (heartControlsLocked) {
     showHeartResistance();
@@ -3341,13 +3734,13 @@ function updateHeartFromKeyboard(now) {
 
   const elapsedSeconds = Math.min(0.05, Math.max(0, now - lastHeartKeyboardMoveAt) / 1000);
   lastHeartKeyboardMoveAt = now;
-  const heartKeyboardSpeed = 620;
+  const heartKeyboardSpeed = 700;
   heartX = Math.max(17, Math.min(483, heartX + direction * heartKeyboardSpeed * elapsedSeconds));
   heartPlayer.style.left = heartX + "px";
 }
 
 function applyBulletDamage() {
-  if (!isHeartDodgeModeActive() || life <= 0) return;
+  if (!isHeartDodgeModeActive() || (life <= 0 && !selectableChallenge)) return;
 
   const now = performance.now();
   if (now - lastBulletDamageAt < bulletInvincibleMs) return;
@@ -3389,7 +3782,9 @@ function collectMusicNote(note) {
   yellowPerfectCount++;
   combo++;
   maxCombo = Math.max(maxCombo, combo);
+  recordComboJudgement(true);
   applyJudgementRecoverySkill("yellowPerfect");
+  if (note.symbol === "♪") healLife(100, { allowRevive: true });
   updateComboText(combo + " Combo");
   updateComboGlow();
   updateJudgeCounters();
@@ -3398,7 +3793,7 @@ function collectMusicNote(note) {
 }
 
 function checkDamageNoteCollision() {
-  if (!isHeartDodgeModeActive() || !heartPlayer || life <= 0) return;
+  if (!isHeartDodgeModeActive() || !heartPlayer || (life <= 0 && !selectableChallenge)) return;
 
   const heartY = heartCenterY;
   const heartHalfSize = 26;
@@ -3422,13 +3817,14 @@ function checkDamageNoteCollision() {
     } else if (Number.isFinite(note.y)) {
       const noteWidth = Number(note.size || 42);
       const noteHeight = note.shape === "diamond" ? noteWidth * 1.32 : noteWidth;
+      const collisionScale = getDamageCollisionScale();
       const hitHalfWidth = Math.max(0, noteWidth / 2 - damageHitboxInsetPx);
       const hitHalfHeight = Math.max(0, noteHeight / 2 - damageHitboxInsetPx);
       const noteX = note.x * 500;
 
       if (
-        Math.abs(heartX - noteX) < heartHalfSize + hitHalfWidth &&
-        Math.abs(heartY - note.y) < heartHalfSize + hitHalfHeight
+        Math.abs(heartX - noteX) < (heartHalfSize + hitHalfWidth) * collisionScale &&
+        Math.abs(heartY - note.y) < (heartHalfSize + hitHalfHeight) * collisionScale
       ) {
         applyBulletDamage();
         return;
@@ -3438,6 +3834,35 @@ function checkDamageNoteCollision() {
 }
 
 // ---- ゲームループ ----
+let trialLaneFaultTiming=null;
+function updateTrialLaneFault(currentMs){
+  const eligible=boss6TrialMode&&(currentSong==='song5'||currentSong==='song54');
+  if(!eligible){globalThis.TrialLaneFault?.frame(false,judgeY,notes);return;}
+  if(!trialLaneFaultTiming)trialLaneFaultTiming={start:(currentSong==='song5'?getNoteTime(63,[1,2]):getNoteTime(93,[0,1]))+offset,end:currentSong==='song5'?getChartEndTime():getNoteTime(115,[0,1])+offset};
+  const {start,end}=trialLaneFaultTiming;
+  globalThis.TrialLaneFault?.frame(currentMs>=start-350&&currentMs<end,judgeY,notes,currentMs-start);
+}
+
+let guardianOverdriveTiming=null;
+function updateGuardianOverdrive(currentMs){
+  if(!sanctuaryGuardianEvent)return;
+  if(!guardianOverdriveTiming){const start=getNoteTime(58,[3,4])+offset;guardianOverdriveTiming={start,end:getChartEndTime(),beat:getNoteTime(50,[1,4])-getNoteTime(50,[0,1])};}
+  const timing=guardianOverdriveTiming;globalThis.GuardianOverdrive?.update(currentMs,timing.start,timing.end,timing.beat);
+}
+
+function distortGuardianLanes(note) {
+  if(!sanctuaryGuardianEvent||!note||sanctuaryFailureTriggered||showResult.called)return;
+  const lanes=note.type==='dual'&&Array.isArray(note.lanes)?note.lanes:[note.lane];
+  const first=Math.max(0,Math.min(...lanes)),last=Math.min(4,Math.max(...lanes));
+  if(!Number.isInteger(first)||!Number.isInteger(last))return;
+  globalThis.GuardianOverdrive?.miss(Array.from({length:last-first+1},(_,i)=>first+i),getCurrentMs());
+  for(let lane=first;lane<=last;lane++){
+    const pane=document.getElementById('guardianLaneWarp'+lane);if(!pane)continue;
+    clearTimeout(pane.warpTimer);pane.classList.add('active');
+    pane.warpTimer=setTimeout(()=>pane.classList.remove('active'),1500);
+  }
+}
+
 function judgeLongNoteEnd(note) {
   if (note.endJudged) return;
   note.endJudged = true;
@@ -3446,6 +3871,7 @@ function judgeLongNoteEnd(note) {
 
   const holdKey = keys[laneKeys[note.lane]];
   if (!holdKey) {
+    distortGuardianLanes(note);
     applyMiss();
     return;
   }
@@ -3465,6 +3891,7 @@ function judgeLongNoteEnd(note) {
 
   combo++;
   maxCombo = Math.max(maxCombo, combo);
+  recordComboJudgement(true);
   updateComboText(combo + " Combo");
   updateScore();
 }
@@ -3531,7 +3958,7 @@ function updateBoss3HoverTapEffect(currentMs) {
       tap.className = "boss3HoverTap";
       tap.style.left = `${lane * 100 + 10}px`;
       tap.innerHTML = '<span class="boss3HoverTapCore"></span>';
-      game?.appendChild(tap);
+      document.getElementById("noteClipLayer")?.appendChild(tap);
       requestAnimationFrame(() => tap.classList.add("active"));
     }
   }
@@ -4116,7 +4543,7 @@ function updateBoss4FinalStoryTransition(currentMs) {
 }
 
 function triggerBoss3Background3Transition(currentMs) {
-  if (currentSong !== "boss3" || boss3Background3TransitionStarted) return;
+  if (!boss3Intro || currentSong !== "boss3" || boss3Background3TransitionStarted) return;
   const transitionTime = getNoteTime(79, [0, 1]) + offset;
   if (currentMs < transitionTime) return;
 
@@ -4285,6 +4712,376 @@ function triggerBoss5BackgroundBTransition(currentMs) {
   });
 }
 
+function updateBoss6Presentation(currentMs){
+  if(currentSong!=='boss6')return;
+  // Dummy chart copies are permanent; all other presentation belongs to the trial.
+  updateBoss6EchoNotes(currentMs);
+  if(!boss6TrialMode)return;
+  triggerBoss6Background2Transition(currentMs);
+  triggerBoss6Background3Transition(currentMs);
+  updateBoss6HeldRelease(currentMs);
+  updateBoss6LaneCut(currentMs);
+  updateBoss6LaneReturn(currentMs);
+  updateBoss6EdgeGlow(currentMs);
+  updateBoss6EyeGaze(currentMs);
+  updateBoss6ReadabilityDim(currentMs);
+  updateBoss6BrokenScore(currentMs);
+  updateBoss6FinalInk(currentMs);
+  updateBoss6LowerGlow(currentMs);
+  updateBoss6BackgroundAccent(currentMs);
+}
+
+function prepareBoss6HeldNotes(){
+  boss6HeldState?.flash?.remove();boss6HeldState=null;
+  if(currentSong!=='boss6')return;
+  const start=getNoteTime(42,[0,1])+offset,release=getNoteTime(43,[3,4])+offset,from=getNoteTime(44,[0,1])+offset;
+  const first=chart.reduce((time,note)=>note.hitTime>=from?Math.min(time,note.hitTime):time,Infinity);
+  if(!Number.isFinite(first)||first<=release)return;
+  const anchor=Math.min((document.getElementById('game').clientHeight||600)*.45,judgeY-80);
+  boss6HeldState={start,release,from,first,delta:anchor-getNormalYFromTime(first,release),flashed:false,flash:null};
+}
+
+function getBoss6HeldY(hitTime,currentMs){
+  const state=boss6HeldState;
+  if(!state||hitTime<state.from||currentMs<state.start||currentMs>=state.first)return null;
+  if(currentMs<=state.release)return getNormalYFromTime(hitTime,state.release)+state.delta;
+  const t=(currentMs-state.release)/(state.first-state.release),ease=t*t*(3-2*t);
+  return getNormalYFromTime(hitTime,currentMs)+state.delta*(1-ease);
+}
+
+function updateBoss6HeldRelease(currentMs){
+  if(currentSong!=='boss6'||!boss6HeldState)return;
+  const state=boss6HeldState;if(currentMs<state.release)return;
+  const age=currentMs-state.release;
+  if(!state.flashed){
+    state.flashed=true;
+    if(age<420){state.flash=document.createElement('div');state.flash.id='boss6HeldFlash';state.flash.setAttribute('aria-hidden','true');document.body.appendChild(state.flash);}
+  }
+  if(state.flash){
+    if(age>=420){state.flash.remove();state.flash=null;}
+    else state.flash.style.opacity=String(.85*Math.pow(1-age/420,2));
+  }
+}
+
+function prepareBoss6EchoNotes(){
+  if(boss6EchoState)for(const phase of boss6EchoState.phases)for(const note of phase.active)releaseNoteElement(note);
+  boss6EchoState=null;
+  if(currentSong!=='boss6')return;
+  const phrases=[
+    {sourceMeasure:41,endMeasure:42,targets:[42,43]},
+    {sourceMeasure:89,endMeasure:90,targets:[90,91,92]}
+  ];
+  const phases=phrases.map(phrase=>{
+    const sourceStart=getNoteTime(phrase.sourceMeasure,[1,2])+offset,sourceEnd=getNoteTime(phrase.endMeasure,[0,1])+offset;
+    const source=chart.filter(note=>note.hitTime>=sourceStart&&note.hitTime<sourceEnd),copies=[];
+    for(const measure of phrase.targets)for(const half of [0,1]){
+      const start=getNoteTime(measure,[half,2])+offset,end=getNoteTime(measure,[half+1,2])+offset;
+      for(const original of source){
+        const remap=time=>start+(time-sourceStart)/(sourceEnd-sourceStart)*(end-start);
+        const note={...original,element:null,active:false,spawned:false,holding:false,endJudged:false,hitTime:remap(original.hitTime)};
+        if(original.lanes)note.lanes=[...original.lanes];
+        if(Number.isFinite(original.endTime))note.endTime=remap(original.endTime);
+        if(Number.isFinite(original.originalEndTime))note.originalEndTime=remap(original.originalEndTime);
+        note.spawnTime=getSpawnTimeFromHitTime(note.hitTime);copies.push(note);
+      }
+    }
+    return {cutoff:sourceEnd,queue:copies.sort((a,b)=>a.spawnTime-b.spawnTime),cursor:0,active:[],cleared:false};
+  });
+  // Visual-only copies never enter chart, the judgement array, or score counts.
+  boss6EchoState={phases};
+}
+
+function updateBoss6EchoNotes(currentMs){
+  if(currentSong!=='boss6')return;
+  if(!boss6EchoState)prepareBoss6EchoNotes();
+  for(const state of boss6EchoState.phases){
+    if(state.cleared)continue;
+    if(currentMs>=state.cutoff){
+      for(const note of state.active)releaseNoteElement(note);
+      state.active=[];state.queue=[];state.cleared=true;continue;
+    }
+    while(state.cursor<state.queue.length&&currentMs>=state.queue[state.cursor].spawnTime){
+      const note=state.queue[state.cursor++];createNote(note);
+      note.element.classList.add('boss6EchoNote');state.active.push(note);
+    }
+    for(const note of state.active){
+      note.y=getYFromTime(note.hitTime,currentMs);
+      note.element.style.top=(note.y+(note.type==='long'?longStartVisualOffsetPx:0))+'px';
+      updateContractingDual(note);updateMovingDual(note);
+    }
+  }
+}
+
+function updateBoss6EyeGaze(currentMs){
+  if(currentSong!=='boss6')return;
+  if(!boss6EyeTiming){
+    const start=getNoteTime(76,[0,1])+offset;
+    boss6EyeTiming={start,end:getNoteTime(90,[0,1])+offset,cycle:getNoteTime(79,[0,1])+offset-start};
+  }
+  globalThis.Boss6Eyes?.update(currentMs,boss6EyeTiming.start,boss6EyeTiming.end,boss6EyeTiming.cycle);
+}
+
+let boss6BackgroundAccentState=null;
+function resetBoss6BackgroundAccent(){boss6BackgroundAccentState?.element?.remove();boss6BackgroundAccentState=null;}
+function updateBoss6BackgroundAccent(currentMs){
+  if(currentSong!=='boss6')return;
+  if(!boss6BackgroundAccentState)boss6BackgroundAccentState={windows:[[4,[0,1],6,[1,1],'shake'],[8,[0,1],9,[1,1],'shake'],[116,[0,1],124,[0,1],'color']].map(([a,af,b,bf,mode])=>({start:getNoteTime(a,af)+offset,end:getNoteTime(b,bf)+offset,mode})),element:null};
+  const state=boss6BackgroundAccentState,range=state.windows.find(x=>currentMs>=x.start&&currentMs<x.end);
+  if(!range){state.element?.remove();state.element=null;return;}
+  if(!state.element){
+    const e=document.createElement('div');e.id='boss6BackgroundAccent';e.setAttribute('aria-hidden','true');e.style.backgroundImage=getComputedStyle(document.body).backgroundImage;
+    e.className=range.mode==='color'?'boss6-background-color':'';
+    const score=document.getElementById('boss6BrokenScore');if(score)document.body.insertBefore(e,score);else document.body.appendChild(e);
+    state.element=e;
+  }
+  const t=currentMs-range.start;
+  if(range.mode==='shake'){
+    const envelope=Math.min(1,t/70,(range.end-currentMs)/70),x=(Math.sin(t*.123)*1.5+Math.sin(t*.217)*.7)*envelope,y=(Math.cos(t*.157)*1.2+Math.sin(t*.263)*.5)*envelope;
+    state.element.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0)';
+  }else state.element.style.opacity=String(Math.min(1,t/180,(range.end-currentMs)/180));
+}
+
+let boss6LowerGlowState=null;
+function resetBoss6LowerGlow(){boss6LowerGlowState?.element?.remove();boss6LowerGlowState=null;}
+function updateBoss6LowerGlow(currentMs){
+  if(currentSong!=='boss6')return;
+  if(!boss6LowerGlowState)boss6LowerGlowState={start:getNoteTime(132,[0,1])+offset,end:getNoteTime(139,[1,1])+offset,element:null,particles:[]};
+  const state=boss6LowerGlowState;
+  if(currentMs<state.start||currentMs>=state.end){state.element?.remove();state.element=null;state.particles=[];return;}
+  if(!state.element){
+    state.element=document.createElement('div');state.element.id='boss6LowerRedGlow';state.element.setAttribute('aria-hidden','true');
+    for(let i=0;i<24;i++){const particle=document.createElement('i');particle.className='boss6-lower-particle';particle.style.left=((i*43.7+7)%100).toFixed(2)+'%';const size=2+i%3;particle.style.width=size+'px';particle.style.height=size+'px';state.element.appendChild(particle);state.particles.push(particle);}
+    document.body.appendChild(state.element);
+  }
+  const viewportHeight=globalThis.innerHeight||0,viewportWidth=globalThis.innerWidth||0,key=viewportWidth+':'+viewportHeight;
+  if(viewportHeight&&state.layoutKey!==key){
+    const judge=document.getElementById?.('result')?.getBoundingClientRect?.();
+    if(judge){const glowHeight=viewportHeight*.58,glowTop=viewportHeight-glowHeight;const lowPoint=Math.min(viewportHeight-18,judge.bottom+24);state.element.style.setProperty('--boss6-arc-center',(lowPoint-glowTop-glowHeight*.84*.70).toFixed(2)+'px');}
+    state.layoutKey=key;
+  }
+  state.element.style.opacity=String(Math.min(1,(currentMs-state.start)/300,(state.end-currentMs)/300));
+  const elapsed=currentMs-state.start;
+  for(let i=0;i<state.particles.length;i++){
+    const duration=2600+(i%5)*330,phase=(elapsed/duration+i/24)%1;
+    const rise=phase*(32+(i%4)*5),drift=Math.sin(phase*4+i)*14;
+    const particle=state.particles[i];particle.style.transform='translate3d('+drift.toFixed(2)+'px,'+(-rise).toFixed(2)+'vh,0)';particle.style.opacity=String(Math.sin(phase*Math.PI)*.85);
+  }
+}
+
+let boss6FinalInkState=null;
+function resetBoss6FinalInk(){boss6FinalInkState?.element?.remove();boss6FinalInkState=null;document.body.classList.remove('boss6FinalInkActive');}
+function updateBoss6FinalInk(currentMs){
+  if(currentSong!=='boss6')return;
+  if(!boss6FinalInkState)boss6FinalInkState={start:getNoteTime(144,[0,1])+offset,end:getNoteTime(148,[0,1])+offset,element:null,path:null,key:''};
+  const state=boss6FinalInkState;if(currentMs<state.start)return;
+  if(!state.element){
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+    svg.id='boss6FinalInk';svg.setAttribute('aria-hidden','true');path.setAttribute('fill','#000');svg.appendChild(path);document.body.appendChild(svg);state.element=svg;state.path=path;
+    document.body.classList.add('boss6FinalInkActive');
+  }
+  const w=window.innerWidth,h=window.innerHeight,key=w+':'+h;
+  if(key!==state.key){
+    state.key=key;state.element.setAttribute('viewBox','0 0 '+w+' '+h);let d='';
+    const radius=Math.hypot(w/2,h)*1.28;
+    for(let i=0;i<=240;i++){const a=i/240*Math.PI*2,r=radius*(1+.08*Math.sin(a*9+.4)+.045*Math.sin(a*17-1)+.025*Math.cos(a*23));d+=(i?'L':'M')+(w/2+Math.cos(a)*r).toFixed(2)+' '+(Math.sin(a)*r).toFixed(2);}
+    state.path.setAttribute('d',d+'Z');
+  }
+  const progress=Math.min(1,Math.max(0,(currentMs-state.start)/(state.end-state.start)));
+  state.element.style.transform='scale('+progress.toFixed(6)+')';
+}
+
+function updateBoss6BrokenScore(currentMs){
+  if(currentSong!=='boss6')return;
+  if(!boss6BrokenScoreTiming){
+    const start=getNoteTime(108,[0,1])+offset;
+    boss6BrokenScoreTiming={start,fade:getNoteTime(123,[0,1])+offset,beat:getNoteTime(108,[1,4])+offset-start};
+  }
+  globalThis.Boss6BrokenScore?.update(currentMs,boss6BrokenScoreTiming.start,boss6BrokenScoreTiming.fade,boss6BrokenScoreTiming.beat);
+}
+
+function resetBoss6ReadabilityDim(){
+  boss6ReadabilityState?.element?.remove();boss6ReadabilityState=null;
+}
+
+function updateBoss6ReadabilityDim(currentMs){
+  if(currentSong!=='boss6')return;
+  if(!boss6ReadabilityState)boss6ReadabilityState={at:getNoteTime(79,[0,1])+offset,end:getNoteTime(90,[0,1])+offset,element:null,viewport:'',progress:-1,finished:false};
+  const state=boss6ReadabilityState;if(state.finished||currentMs<state.at)return;
+  if(currentMs>=state.end){state.element?.remove();state.element=null;state.finished=true;return;}
+  if(!state.element){
+    state.element=document.createElementNS('http://www.w3.org/2000/svg','svg');state.element.id='boss6ReadabilityDim';state.element.setAttribute('aria-hidden','true');state.element.setAttribute('viewBox','0 0 1000 1000');
+    let path='';
+    for(let i=0;i<=240;i++){
+      const angle=i/240*Math.PI*2,r=420*(1+.08*Math.sin(angle*9+.4)+.045*Math.sin(angle*17-1)+.025*Math.cos(angle*23));
+      path+=(i?'L':'M')+(500+Math.cos(angle)*r).toFixed(2)+' '+(500+Math.sin(angle)*r).toFixed(2);
+    }
+    state.element.innerHTML='<path d="'+path+'Z" fill="#000" fill-opacity=".66"/>';
+    document.body.appendChild(state.element);
+  }
+  const viewport=window.innerWidth+':'+window.innerHeight;
+  if(state.viewport!==viewport){
+    state.viewport=viewport;
+    // F13's irregular flower outline, built once and scaled only during its reveal.
+    const diameter=window.innerHeight*1.32;
+    state.element.style.width=diameter+'px';state.element.style.height=diameter+'px';
+  }
+  const progress=Math.max(0,Math.min(1,(currentMs-state.at)/950));
+  if(progress===state.progress)return;state.progress=progress;
+  const eased=1-Math.pow(1-progress,3);
+  state.element.style.transform='translate(-50%,-50%) scale('+eased+')';
+  state.element.style.willChange=progress<1?'transform':'auto';
+}
+
+function resetBoss6EdgeGlow(){
+  boss6EdgeGlowState=null;document.body.style.removeProperty('--boss6-edge-glow');
+  document.body.style.removeProperty('--boss6-edge-wave-shift');document.body.style.removeProperty('--boss6-edge-base');
+  document.body.classList.remove('boss6WavyEdges');
+}
+
+function updateBoss6EdgeGlow(currentMs){
+  if(currentSong!=='boss6')return;
+  if(!boss6EdgeGlowState){
+    const windows=[[91,[1,2],[7,8]],[107,[1,2],[7,8]]].map(([measure,from,to])=>{
+      const start=getNoteTime(measure,from)+offset,stop=getNoteTime(measure,to)+offset;
+      return {start,stop,fadeIn:Math.min(160,(stop-start)*.45),fadeOut:220,finished:false};
+    });
+    boss6EdgeGlowState={windows,finished:false};
+  }
+  const timeline=boss6EdgeGlowState;if(timeline.finished)return;
+  for(const item of timeline.windows)if(!item.finished&&currentMs>=item.stop+item.fadeOut){
+    item.finished=true;
+    if(item.active){document.body.style.setProperty('--boss6-edge-glow','0');document.body.style.setProperty('--boss6-edge-base','0');document.body.classList.remove('boss6RedLanes','boss6WavyEdges');}
+  }
+  timeline.finished=timeline.windows.every(item=>item.finished);if(timeline.finished)return;
+  const state=timeline.windows.find(item=>!item.finished&&currentMs>=item.start);
+  if(!state)return;
+  if(!state.active){state.active=true;document.body.classList.add('boss6RedLanes');document.body.classList.add('boss6WavyEdges');}
+  const smooth=p=>{const t=Math.max(0,Math.min(1,p));return t*t*(3-2*t);};
+  const strength=currentMs<state.stop?smooth((currentMs-state.start)/state.fadeIn):1-smooth((currentMs-state.stop)/state.fadeOut);
+  document.body.style.setProperty('--boss6-edge-glow',String(strength));
+  document.body.style.setProperty('--boss6-edge-wave-shift',((currentMs-state.start)*.26%160)+'px');
+  document.body.style.setProperty('--boss6-edge-base',String(1-smooth((currentMs-state.start)/state.fadeIn)));
+  if(currentMs>=state.stop+state.fadeOut){state.finished=true;timeline.finished=timeline.windows.every(item=>item.finished);document.body.classList.remove('boss6RedLanes','boss6WavyEdges');}
+}
+
+function resetBoss6LaneReturn(){
+  if(boss6LaneReturnState)for(const item of boss6LaneReturnState.items)item.element.remove();
+  boss6LaneReturnState=null;document.body.classList.remove('boss6RedLanes');
+}
+
+function updateBoss6LaneReturn(currentMs){
+  if(currentSong!=='boss6')return;
+  if(!boss6LaneReturnState){
+    const cues=[0,1,2,3].map(beat=>getNoteTime(90,[beat,4])+offset);
+    boss6LaneReturnState={cues,duration:Math.min(520,Math.max(300,(cues[1]-cues[0])*1.7)),items:[],next:0,finished:false,height:600};
+  }
+  const state=boss6LaneReturnState;if(state.finished||currentMs<state.cues[0])return;
+  const field=document.getElementById('game');if(!field)return;
+  if(!state.measured){state.height=field.clientHeight||600;state.measured=true;}
+  const groups=[[0],[2],[4],[1,3]];
+  while(state.next<groups.length&&currentMs>=state.cues[state.next]){
+    for(const lane of groups[state.next]){
+      const element=document.createElement('div');element.className='boss6ReturningLane';element.setAttribute('aria-hidden','true');element.style.left=(lane*20)+'%';
+      const overscan=(globalThis.innerHeight||1080)+state.height;
+      element.style.top=-overscan+'px';element.style.height='calc(100% + '+overscan+'px)';
+      field.prepend(element);
+      state.items.push({element,lane,start:state.cues[state.next]});
+    }
+    state.next++;
+  }
+  for(const item of state.items){
+    const p=Math.max(0,Math.min(1,(currentMs-item.start)/state.duration)),direction=item.lane<2?-1:1;
+    let x,y,angle;
+    if(p<.76){
+      const t=p/.76,u=1-Math.pow(1-t,2),v=1-u;
+      // A wide S-like sweep crosses the landing point before curving back.
+      x=direction*(v*v*v*440+3*v*v*u*130-3*v*u*u*110);
+      y=-v*v*v*(state.height+220)-3*v*v*u*state.height*.75-3*v*u*u*80+u*u*u*22;
+      angle=direction*(32*v*v-8*Math.sin(Math.PI*u));
+    }else{
+      const settle=(p-.76)/.24;
+      x=0;y=22*Math.pow(1-settle,2)*Math.cos(Math.PI*settle);angle=0;
+    }
+    item.element.style.transform='translate3d('+x+'px,'+y+'px,0) rotate('+angle+'deg)';
+    item.element.style.opacity=String(Math.min(1,p/.12));
+  }
+  if(currentMs>=state.cues[3]+state.duration){
+    document.body.classList.remove('boss6LaneCut');document.body.classList.add('boss6RedLanes');
+    for(const item of state.items)item.element.remove();
+    state.items=[];state.finished=true;
+  }
+}
+
+function resetBoss6LaneCut(){
+  boss6LaneCutState?.surface?.remove();boss6LaneCutState=null;
+  document.body.classList.remove('boss6LaneCut');
+}
+
+function updateBoss6LaneCut(currentMs){
+  if(currentSong!=='boss6')return;
+  if(!boss6LaneCutState)boss6LaneCutState={at:getNoteTime(76,[0,1])+offset,surface:null,height:600,finished:false};
+  const state=boss6LaneCutState;if(state.finished)return;
+  const y=getYFromTime(state.at,currentMs);
+  if(y<0&&currentMs<state.at)return;
+  if(!state.surface){
+    const field=document.getElementById('game');if(!field)return;
+    state.height=field.clientHeight||600;
+    const surface=document.createElement('div');surface.id='boss6LaneSurface';surface.setAttribute('aria-hidden','true');
+    for(let lane=0;lane<5;lane++)surface.appendChild(document.createElement('span'));
+    field.prepend(surface);state.surface=surface;
+    document.body.classList.add('boss6LaneCut');
+  }
+  // Only the lane artwork is clipped; notes and the judgement line stay independent.
+  const edge=Math.max(0,Math.min(state.height,y));
+  state.surface.style.clipPath='inset('+edge+'px 0 0 0)';
+  const fade=Math.max(0,Math.min(1,(currentMs-state.at)/650));
+  state.surface.style.opacity=String(1-fade);
+  if(fade>=1){state.surface.remove();state.surface=null;state.finished=true;}
+}
+
+function resetBoss6Background2Transition(){
+  const wipe=boss6Background2Wipe;
+  boss6Background2Wipe=null;boss6Background2Started=false;
+  wipe?.getAnimations?.().forEach(animation=>animation.cancel());wipe?.remove();
+  document.body.style.backgroundImage="url('songs/boss6/"+(songInfo.background||'background.png')+"')";
+}
+
+function triggerBoss6Background2Transition(currentMs){
+  if(currentSong!=='boss6'||boss6Background2Started)return;
+  if(currentMs<getNoteTime(60,[0,1])+offset)return;
+  boss6Background2Started=true;
+  const radius=Math.hypot(window.innerWidth/2,window.innerHeight)+12;
+  const wipe=document.createElement('div');wipe.id='boss6Background2Wipe';wipe.style.clipPath='circle(0px at 50% 0%)';
+  boss6Background2Wipe=wipe;document.body.prepend(wipe);
+  const animation=wipe.animate([
+    {clipPath:'circle(0px at 50% 0%)'},
+    {clipPath:'circle('+radius+'px at 50% 0%)'}
+  ],{duration:1050,easing:'cubic-bezier(0.22, 0.65, 0.3, 1)',fill:'both'});
+  animation.finished.then(()=>{
+    if(boss6Background2Wipe!==wipe)return;
+    document.body.style.backgroundImage="url('songs/boss6/background2.png')";
+    // Keep the fully revealed image until the next background covers it.
+    wipe.style.clipPath="none";animation.cancel();
+  }).catch(()=>{});
+}
+
+function resetBoss6Background3Transition(){
+  const wipe=boss6Background3Wipe;boss6Background3Wipe=null;boss6Background3Started=false;
+  wipe?.getAnimations?.().forEach(animation=>animation.cancel());wipe?.remove();
+}
+
+function triggerBoss6Background3Transition(currentMs){
+  if(currentSong!=='boss6'||boss6Background3Started)return;
+  if(currentMs<getNoteTime(91,[3,4])+offset)return;
+  boss6Background3Started=true;
+  const radius=Math.hypot(window.innerWidth/2,window.innerHeight)+12;
+  const wipe=document.createElement('div');wipe.id='boss6Background3Wipe';wipe.style.clipPath='circle(0px at 50% 0%)';boss6Background3Wipe=wipe;
+  // The retained background2 wipe must sit beneath this new reveal.
+  document.body.appendChild(wipe);
+  const animation=wipe.animate([{clipPath:'circle(0px at 50% 0%)'},{clipPath:'circle('+radius+'px at 50% 0%)'}],{duration:1050,easing:'cubic-bezier(0.22, 0.65, 0.3, 1)',fill:'both'});
+  animation.finished.then(()=>{if(boss6Background3Wipe!==wipe)return;document.body.style.backgroundImage="url('songs/boss6/background3.png')";wipe.style.clipPath="none";animation.cancel();}).catch(()=>{});
+}
+
 function updateBoss5StrongWarp(currentMs) {
   if (!boss5IntroMode || boss5StrongWarpFinished) return;
   const startTime = getNoteTime(111, [0, 1]) + offset;
@@ -4385,6 +5182,98 @@ function updateBoss5SecondTempoWarp(currentMs) {
     document.body.classList.remove("boss5TempoWarpActive");
     warp.removeAttribute("style");
   }
+}
+
+let f13BackgroundShakeCues=null;
+let f13BackgroundFadeComplete=false;
+function updateF13BackgroundTransition(currentMs) {
+  if(!f13IntroMode||f13BackgroundFadeComplete)return;
+  const blackout=getNoteTime(92,[0,1])+offset;
+  if(currentMs<blackout)return;
+  const fadeStart=getNoteTime(93,[0,1])+offset;
+  const fadeEnd=fadeStart+150;
+  document.body.style.backgroundColor='#000';
+  if(currentMs<fadeStart){
+    const progress=Math.min(1,Math.max(0,(currentMs-blackout)/Math.min(600,fadeStart-blackout)));
+    const darkness=progress*progress*(3-2*progress);
+    document.body.style.backgroundImage=`linear-gradient(rgba(0,0,0,${darkness}),rgba(0,0,0,${darkness})),url('songs/song54/background.png')`;
+    return;
+  }
+  const progress=Math.min(1,Math.max(0,(currentMs-fadeStart)/(fadeEnd-fadeStart)));
+  document.body.style.backgroundImage=progress<1
+    ? `linear-gradient(rgba(0,0,0,${1-progress}),rgba(0,0,0,${1-progress})),url('songs/song54/backgroundB.png')`
+    : "url('songs/song54/backgroundB.png')";
+  if(progress>=1)f13BackgroundFadeComplete=true;
+}
+function updateF13BackgroundShake(currentMs) {
+  if(!f13IntroMode)return;
+  if(!f13BackgroundShakeCues){
+    f13BackgroundShakeCues=[];
+    for(let measure=85;measure<=91;measure++){
+      const divisions=measure===91?8:4;
+      for(let beat=0;beat<divisions;beat++)f13BackgroundShakeCues.push(getNoteTime(measure,[beat,divisions])+offset);
+    }
+  }
+  const start=f13BackgroundShakeCues[0],end=getNoteTime(91,[1,1])+offset;
+  const active=currentMs>=start&&currentMs<end;
+  document.body.classList.toggle('f13BackgroundShake',active);
+  const warp=document.getElementById('boss3TempoWarp');if(!warp)return;
+  if(!active){
+    if(warp.dataset.f13Shake){warp.removeAttribute('style');delete warp.dataset.f13Shake;}
+    return;
+  }
+  if(!warp.dataset.f13Shake){
+    warp.dataset.f13Shake='true';
+    // Reuse the rendered background, including the trial's shared background.
+    const background=globalThis.getComputedStyle?.(document.body).backgroundImage||document.body.style.backgroundImage;
+    warp.style.setProperty('--f13-shake-background',background);
+  }
+  let index=0;
+  while(index+1<f13BackgroundShakeCues.length&&f13BackgroundShakeCues[index+1]<=currentMs)index++;
+  const cue=f13BackgroundShakeCues[index];
+  const next=f13BackgroundShakeCues[index+1]||end;
+  const progress=Math.min(1,Math.max(0,(currentMs-cue)/(next-cue)));
+  // A smooth impulse starts and ends at rest instead of flashing image layers.
+  const envelope=Math.sin(Math.PI*progress)**2;
+  const direction=index%2===0?1:-1;
+  const x=direction*3*envelope;
+  const y=Math.sin(progress*Math.PI*2)*1.2*envelope;
+  const tilt=direction*.055*envelope;
+  warp.style.transform='translate3d('+x+'px,'+y+'px,0) rotate('+tilt+'deg) scale('+(1+.008*envelope)+')';
+}
+
+function updateF13HudReveal(currentMs) {
+  if(!f13IntroMode||f13HudRevealed||!chart.length)return;
+  if(f13HudRevealAt===null)f13HudRevealAt=Math.max(...[...chart,...damageNotes].map(n=>Math.max(n.hitTime,n.endTime||n.hitTime)));
+  if(currentMs>=f13HudRevealAt){f13HudRevealed=true;document.body.classList.add('f13HudRevealed');}
+}
+
+function updateF13OrnamentRays(currentMs) {
+  if (!f13IntroMode) return;
+  const cues = [[93,[0,1]],[104,[1,4]],[115,[1,2]],[118,[0,1]],[120,[3,4]],[122,[0,1]],[123,[1,4]]]
+    .map(([measure,division]) => getNoteTime(measure,division)+offset-320);
+  const climax = {
+    start:getNoteTime(120,[3,4])+offset,
+    end:Infinity, // Keep the lanes stained through the end of the song.
+    pulses:[]
+  };
+  globalThis.F13OrnamentRays?.update(currentMs,cues,climax);
+}
+
+function updateF13LaneGlow(currentMs) {
+  if (!f13IntroMode) return;
+  const start = getNoteTime(43, [1, 4]) + offset;
+  const end = getNoteTime(58, [1, 1]) + offset;
+  let glow = currentMs >= start && currentMs < end
+    ? Math.max(0, Math.min(1, (currentMs - start) / 350, (end - currentMs) / 500)) : 0;
+  for (const [measure, from, to] of [[124,[5,8],[7,8]],[125,[0,1],[1,4]],[125,[3,8],[5,8]]]) {
+    const pulseStart = getNoteTime(measure,from)+offset;
+    const pulseEnd = getNoteTime(measure,to)+offset;
+    if(currentMs>=pulseStart&&currentMs<pulseEnd) {
+      glow=Math.max(glow,Math.min(1,(currentMs-pulseStart)/18,(pulseEnd-currentMs)/35));
+    }
+  }
+  document.body.style.setProperty('--f13-lane-glow', String(glow));
 }
 
 function triggerBoss5OrangeLaneGlow(currentMs) {
@@ -4531,6 +5420,16 @@ function gameLoop() {
   updateHeartFromKeyboard(performance.now());
 
   const currentMs = getCurrentMs();
+  updateGuardianSlip(currentMs);
+  updateGuardianOverdrive(currentMs);
+  if(boss6TrialFailed)return;
+  if(sanctuaryFailureTriggered)return;
+  if (sanctuaryMode && currentSong === 'song52' && params.get('room') === 'noesis') {
+    const awakeningTime = getNoteTime(65, [0, 1]) + offset;
+    const chorusTime = getNoteTime(66, [0, 1]) + offset;
+    const beatMs = (chorusTime - awakeningTime) / 4;
+    updateNoesisBackground(currentMs - awakeningTime, beatMs, currentMs >= chorusTime);
+  }
   updateSong35FinalTrialCountdown(currentMs);
   updateSong35FinalTrialDistortion(currentMs);
   triggerSong35FinalPuzzle(currentMs);
@@ -4548,6 +5447,7 @@ function gameLoop() {
   triggerBoss3Background2Transition(currentMs);
   triggerBoss4FirstBackgroundTransition(currentMs);
   triggerBoss4Background2Transition(currentMs);
+  updateBoss6Presentation(currentMs);
   updateBoss4ChromaticAberration(currentMs);
   updateBoss4RedLightLines(currentMs);
   updateBoss4LowerPinkGlow(currentMs);
@@ -4563,6 +5463,11 @@ function gameLoop() {
   updateBoss5ReturnTransition(currentMs);
   updateBoss5SecondTempoWarp(currentMs);
   triggerBoss5OrangeLaneGlow(currentMs);
+  updateF13BackgroundShake(currentMs);
+  updateF13BackgroundTransition(currentMs);
+  updateF13LaneGlow(currentMs);
+  updateF13OrnamentRays(currentMs);
+  updateF13HudReveal(currentMs);
   updateBoss5FinalTempoWarp(currentMs);
   updateBoss3HeartDrop(currentMs);
   updateBoss3HeartFade(currentMs);
@@ -4596,7 +5501,7 @@ function gameLoop() {
     noteData.holdResult = null;
     noteData.endJudged = false;
     if (noteData.element) {
-      noteData.element.style.visibility = "visible";
+      noteData.element.style.visibility = shouldHideF13ReverseNote(noteData) ? "hidden" : "visible";
     } else {
       createNote(noteData);
     }
@@ -4619,27 +5524,34 @@ function gameLoop() {
     noteData.spawned = true;
   }
 
+  updateTrialLaneFault(currentMs);
   for (let note of notes) {
     if (!note.active) continue;
 
-    note.y = getYFromTime(note.hitTime, currentMs);
+    if(note.element)note.element.style.visibility=shouldHideF13ReverseNote(note)?'hidden':'visible';
+    note.y = isF13SlowLong(note) ? getF13SlowLongY(note,currentMs) : getYFromTime(note.hitTime, currentMs);
 
 if (note.type === "long") {
   note.element.style.top = (note.y + longStartVisualOffsetPx) + "px";
   updateBoss5Measure88LongExtension(note, currentMs);
+  updateContractingLong(note, currentMs);
 } else {
   note.element.style.top = note.y + "px";
 }
 
 updateContractingDual(note);
+updateMovingDual(note);
+globalThis.TrialLaneFault?.note(note);
 
 // ロングノーツの処理
  if (note.type === "long") {
 
  // 始点を過ぎても押されていない → ミス確定
  if (!note.holding && note.holdResult === null && currentMs > note.hitTime + longStartMissAfterMs) {
- applyMiss();
+ distortGuardianLanes(note);
+    applyMiss();
  note.holdResult = "miss";
+ triggerF13ReverseNotes(note, currentMs);
  note.holding = true; // 終点まで監視を続けるためtrueにする
   }
 
@@ -4679,7 +5591,7 @@ updateContractingDual(note);
 // ロング終点の処理
 if (note.holding) {
   // 描画速度に左右されない固定時間で終点を判定する。
-  if (!note.endJudged && currentMs >= note.endTime - longEndJudgeEarlyMs) {
+  if (!note.endJudged && currentMs >= note.endTime - (note.contracting ? 0 : longEndJudgeEarlyMs)) {
     judgeLongNoteEnd(note);
   }
 
@@ -4698,7 +5610,8 @@ continue;}
       (note.type === "tap" || note.type === "dual") &&
       currentMs > note.hitTime + tapMissAfterMs
     ) {
-      applyMiss();
+      distortGuardianLanes(note);
+    applyMiss();
       note.active = false;
       releaseNoteElement(note);
       checkClear();
@@ -4721,7 +5634,6 @@ continue;}
       if (y > 700) {
         note.active = false;
         note.element.remove();
-        if (note.type === "musicNote" && !note.collected) applyMiss();
         if (bulletChallenge) {
           checkClear();
         }
@@ -4737,6 +5649,126 @@ continue;}
   tryShowScheduledResult(currentMs);
 }
 
+function debugReplayBoss6FromF13(){
+  if(currentSong!=='song54'||boss6PreviewActive)return;
+  boss6PreviewActive=true;started=false;starting=true;paused=true;normalClearReady=false;
+  clearGuardianSlip();pauseMusicPlayback();trialCrossedSE.pause();pauseButton.disabled=true;
+  for(const key of Object.keys(keys))keys[key]=false;
+  document.getElementById('trialBoundaryCrossed')?.remove();document.getElementById('trialBoundaryDim')?.remove();
+  const black=document.createElement('div');black.id='boss6TrialPreviewBlackout';document.body.appendChild(black);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{black.classList.add('visible');setTimeout(()=>globalThis.Boss6Trial.replayStory(currentDifficulty),900);}));
+}
+
+function beginBoss6TrialPreview() {
+  if(boss6PreviewActive||!boss6TrialMode||currentSong!=='song54'||boss6TrialFailed||life<=0||globalThis.Boss6Trial?.presenting)return false;
+  boss6PreviewActive=true;
+  
+  started=false;starting=true;paused=true;normalClearReady=false;
+  clearGuardianSlip();pauseMusicPlayback();
+  trialCrossedSE.pause();
+  for(const key of Object.keys(keys))keys[key]=false;
+  pauseButton.disabled=true;
+  document.getElementById('trialBoundaryCrossed')?.remove();document.getElementById('trialBoundaryDim')?.remove();
+  const blackout=document.createElement('div');blackout.id='boss6TrialPreviewBlackout';
+  blackout.setAttribute('aria-label','boss6 introduction');
+  if(!(new URLSearchParams(location.search).get('boss6PreviewResume')==='1'&&boss6TrialState.story12Read)){
+    document.body.appendChild(blackout);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{blackout.classList.add('visible');setTimeout(()=>globalThis.Boss6Trial.story(life),900);}));
+    return true;
+  }
+  let secondStarted=false;
+  boss6PreviewVideo=document.createElement('video');
+  boss6PreviewVideo.id='boss6UnlockVideo';boss6PreviewVideo.src='assets/bg/boss6.mp4';
+  boss6PreviewVideo.preload='auto';boss6PreviewVideo.playsInline=true;
+  boss6PreviewVideo.muted=true;boss6PreviewVideo.controls=false;boss6PreviewVideo.loop=false;
+  boss6PreviewVideo.setAttribute('playsinline','');
+  boss6PreviewVideo.addEventListener('playing',()=>{if(!boss6PreviewLeaving)boss6PreviewVideo.classList.add('visible');},{once:true});
+  boss6PreviewVideo.addEventListener('error',()=>console.warn('boss6.mp4 could not be loaded; keeping the screen black.'),{once:true});
+  const firstVideo=boss6PreviewVideo;
+  firstVideo.addEventListener('ended',()=>{
+    if(secondStarted||boss6PreviewLeaving)return;secondStarted=true;
+    globalThis.Boss6PreviewSecond.play({parent:blackout,previous:firstVideo,choice:boss6TrialState.choice,onVideo:video=>{boss6PreviewVideo=video;},onEnded:()=>{},formatLevel:getDisplayedChartLevel});
+  },{once:true});
+  blackout.appendChild(boss6PreviewVideo);
+  document.body.appendChild(blackout);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    blackout.classList.add('visible');
+    blackout.style.opacity='1';
+    document.documentElement.classList.remove('boss6PreviewResume');
+    // Finish the blackout, pause, then introduce audio before the movie.
+    setTimeout(()=>{
+      setTimeout(()=>{
+        boss6PreviewAudio=new Audio('sounds/boss6preview.mp3');
+        boss6PreviewAudio.volume=musicVolume;
+        boss6PreviewAudio.addEventListener('ended',finishBoss6TrialPreview,{once:true});
+        boss6PreviewAudio.addEventListener('error',()=>{console.warn('boss6 preview audio unavailable');finishBoss6TrialPreview();},{once:true});
+        boss6PreviewAudio.play().catch(error=>{
+          console.warn('boss6 preview playback:',error);
+          if(boss6PreviewLeaving)return;
+          const retry=document.createElement('button');retry.id='boss6PreviewAudioRetry';retry.textContent='タップして演出を再開';
+          retry.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;padding:16px 28px;color:#eee;background:#180c18;border:1px solid #86628d;font:inherit;cursor:pointer';
+          retry.addEventListener('click',()=>{boss6PreviewAudio.play().then(()=>retry.remove()).catch(()=>{retry.textContent='再生できませんでした。もう一度タップ';});});blackout.appendChild(retry);
+        });
+        setTimeout(()=>{
+          if(!boss6PreviewLeaving)boss6PreviewVideo.play().catch(error=>console.warn('boss6 unlock video playback:',error));
+        },2000);
+      },1500);
+    },900);
+  }));
+  return true;
+}
+
+function finishBoss6TrialPreview(){
+  if(!boss6PreviewActive||boss6PreviewLeaving)return;
+  boss6PreviewLeaving=true;
+  globalThis.Boss6PreviewSecond?.fadeOut();
+  setTimeout(async()=>{
+    boss6PreviewVideo?.pause();boss6PreviewAudio?.pause();
+    try{await globalThis.Boss6Trial.enterFinal(life);}
+    catch(error){console.warn('boss6 final transition:',error);}
+  },1050);
+}
+
+function updateTrialBoundaryCrossed(currentMs,chartEndTime) {
+  if((life<=0&&!(typeof currentSong!=="undefined"&&currentSong==="boss6"))||boss6TrialFailed){
+    document.getElementById('trialBoundaryCrossed')?.remove();document.getElementById('trialBoundaryDim')?.remove();
+    return false;
+  }
+  if(trialBoundaryStartedAt===null){
+    // Allow the remaining slip damage to settle before marking the boundary.
+    if(currentMs<Math.max((trialBoundaryLastJudgedAt??chartEndTime)+3000,guardianSlipUntil+200))return false;
+    trialBoundaryStartedAt=currentMs;
+    const dim=document.createElement('div');dim.id='trialBoundaryDim';dim.setAttribute('aria-hidden','true');document.body.appendChild(dim);
+    const banner=document.createElement('div');banner.id='trialBoundaryCrossed';
+    banner.className='trial-boundary-crossed';banner.setAttribute('role','status');
+    const emblem=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    emblem.setAttribute('viewBox','0 0 1000 340');emblem.setAttribute('aria-hidden','true');emblem.classList.add('trial-boundary-emblem');
+    // Original vector geometry inspired by an engraved, broken circular seal.
+    const ticks=Array.from({length:32},(_,i)=>{
+      const a=i*Math.PI/16,x=Math.sin(a),y=Math.cos(a),inner=i%4===0?105:109;
+      return '<path d="M'+(500+x*inner).toFixed(2)+' '+(170+y*inner).toFixed(2)+'L'+(500+x*115).toFixed(2)+' '+(170+y*115).toFixed(2)+'"/>';
+    }).join('');
+    emblem.innerHTML='<g class="boundary-seal" fill="none" stroke="#fff"><circle cx="500" cy="170" r="123" stroke-width="2.5" stroke-dasharray="164 29" transform="rotate(-22 500 170)"/><circle cx="500" cy="170" r="117" stroke-width=".7"/><circle cx="500" cy="170" r="99" stroke-width="1.2" stroke-dasharray="124 31" transform="rotate(9 500 170)"/><g stroke-width=".7" opacity=".65">'+ticks+'</g><path d="M486 51l14-20 14 20-14-6zM619 156l20 14-20 14 6-14zM514 289l-14 20-14-20 14 6zM381 184l-20-14 20-14-6 14z" fill="#fff" stroke-width=".5"/><path d="M432 88l-8-15 17 5M568 252l8 15-17-5M582 103l15-8-5 17M418 237l-15 8 5-17" stroke-width="2"/></g>'+
+      '<g class="boundary-axis" stroke="#fff" fill="#fff"><path d="M500 6l3 22-2 280-1 26-1-26-2-280z" stroke-width=".5"/><path d="M25 201l55-2h840l55 2-55 2H80z" stroke-width=".4"/><path d="M500 190l3 8 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#fff" stroke-width=".4"/></g>';
+    banner.appendChild(emblem);
+    const text=document.createElement('span');text.textContent='BOUNDARY CROSSED';
+    banner.appendChild(text);document.body.appendChild(banner);
+    trialCrossedSE.currentTime=0;trialCrossedSE.play().catch(()=>{});
+  }
+  return currentMs-trialBoundaryStartedAt>=3200;
+}
+
+let boss6EndingStoryStarted=false;
+function beginBoss6EndingStory(){
+  if(boss6EndingStoryStarted)return;
+  globalThis.Boss6Trial.complete();
+  boss6EndingStoryStarted=true;started=false;starting=true;paused=true;normalClearReady=false;
+  clearGuardianSlip();pauseMusicPlayback();trialCrossedSE.pause();pauseButton.disabled=true;
+  for(const key of Object.keys(keys))keys[key]=false;
+  const black=document.createElement('div');black.id='boss6TrialPreviewBlackout';document.body.appendChild(black);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{black.classList.add('visible');setTimeout(()=>{location.href='story.html?episode=chapter6_episode13&source=boss6Ending';},900);}));
+}
+
 function tryShowScheduledResult(currentMs = getCurrentMs()) {
   // 初回boss4イベントは150小節目の暗転からストーリーへ直接接続する。
   if (boss4ChaosIntroMode) return;
@@ -4744,6 +5776,9 @@ function tryShowScheduledResult(currentMs = getCurrentMs()) {
   if (!normalClearReady || showResult.called) return;
 
   const chartEndTime = getChartEndTime();
+  const boundaryFinished=!boss6TrialMode||updateTrialBoundaryCrossed(currentMs,chartEndTime);
+  if(boss6TrialMode&&currentSong==='song54'&&boundaryFinished){beginBoss6TrialPreview();return;}
+  if(boss6TrialMode&&currentSong==='boss6'&&boundaryFinished){beginBoss6EndingStory();return;}
   const resultDelayDeadline = chartEndTime + resultDelayAfterLastNoteMs;
   const musicDurationMs = decodedMusicBuffer
     ? decodedMusicBuffer.duration * 1000
@@ -4774,12 +5809,13 @@ function tryShowScheduledResult(currentMs = getCurrentMs()) {
   }
 
   const fiveSecondsAfterLastNote = currentMs >= resultDelayDeadline;
-  if (fiveSecondsAfterLastNote || musicPlaybackEnded) {
+  if (boundaryFinished && (fiveSecondsAfterLastNote || musicPlaybackEnded)) {
     showResult();
   }
 }
 
 function checkClear() {
+  if(facilityAssistReviving)return;
 if (bulletChallenge) {
   if (bulletChallengeCleared) return;
 
@@ -4792,6 +5828,7 @@ if (bulletChallenge) {
 
   if (!rhythmDone || !damageDone) return;
   bulletChallengeCleared = true;
+  if (enemylessBulletChallenge) { showResult(); return; }
   if (enemyLife > 0) {
     showBulletEnemyFailure();
   } else {
@@ -4808,6 +5845,14 @@ if (chapter4StoryChallenge && chapter4DualNoteGoodCount < chapter4DualNoteQuota)
   showChapter4DualNoteFailure();
   return;
 }
+
+  // Trial life may run out after the last note; do not announce a clear yet.
+  if (boss6TrialMode) {
+    if(!normalClearReady)trialBoundaryLastJudgedAt=getCurrentMs();
+    normalClearReady = true;
+    tryShowScheduledResult();
+    return;
+  }
 
   if (yellowPerfectCount === getTotalJudgementNoteCount()) {
   showFinishRing("rgba(255, 255, 255, 0.9)");
@@ -4874,6 +5919,10 @@ function applyRateRankMark(element, rate, username) {
   else if (value >= 200) element.classList.add("rateMarkRed");
 }
 
+const RATE_CHART_COUNT = 25;
+// 旧仕様（20譜面 × 0.8）に対して、25譜面集計後の総レートが約2.5%増になる係数。
+const RATE_GAIN_MULTIPLIER = 0.656;
+
 function calculateRateFromSaveData(saveData) {
   const rateConstants = [];
 
@@ -4890,17 +5939,17 @@ function calculateRateFromSaveData(saveData) {
 
       const scoreRatio = bestScore / 1000000;
       const rateConstant = Math.round(
-        level * Math.pow(scoreRatio, 6) / Math.pow(0.95, 5) * 0.8 * 1000
+        level * Math.pow(scoreRatio, 6) / Math.pow(0.95, 5) * RATE_GAIN_MULTIPLIER * 1000
       ) / 1000;
       rateConstants.push(rateConstant);
     }
   }
   rateConstants.sort((a, b) => b - a);
-  const top20 = rateConstants.slice(0, 20);
-  while (top20.length < 20) {
-    top20.push(0);
+  const topCharts = rateConstants.slice(0, RATE_CHART_COUNT);
+  while (topCharts.length < RATE_CHART_COUNT) {
+    topCharts.push(0);
   }
-  return Math.round(top20.reduce((sum, value) => sum + value, 0) * 10) / 10;
+  return Math.round(topCharts.reduce((sum, value) => sum + value, 0) * 10) / 10;
 }
 
 function unlockRateTitles(saveData, rate) {
@@ -4972,15 +6021,6 @@ function unlockRecordTitle(saveData, condition) {
     acquisitionText: definition.acquisitionText || "プレイ実績条件を達成",
     unlockedAt: Date.now()
   };
-}
-
-function unlockGameStartSpecialTitles() {
-  const saveData = getSaveData();
-  const partnerId = saveData.profile?.partner || "breaka";
-  if (partnerId !== "canon" || (currentSong !== "boss" && currentSong !== "song3")) return;
-
-  unlockSpecialTitle(saveData, "playCanonForbiddenSong");
-  localStorage.setItem("rhythmGame", JSON.stringify(saveData));
 }
 
 function calcExpGain(level) {
@@ -5306,7 +6346,7 @@ function unlockSongAchievementTitles(saveData, chartInfo) {
     return [];
   }
 
-  const difficulty = String(chartInfo?.difficulty || "").toLowerCase();
+  const difficulty = String(chartInfo?.displayDifficulty || chartInfo?.difficulty || "").trim().toLowerCase();
   const conditions = {
     play: true,
     clear: life > 0,
@@ -5350,7 +6390,7 @@ function unlockSongAchievementTitles(saveData, chartInfo) {
       background: "red",
       songId: currentSong,
       difficulties: [...new Set(targetDifficulties)].map(value => value.toUpperCase()),
-      achievedDifficulty: chartInfo.difficulty,
+      achievedDifficulty: chartInfo.displayDifficulty || chartInfo.difficulty,
       condition,
       acquisitionText: String(definition.acquisitionText || "").trim(),
       unlockedAt: Date.now()
@@ -5394,8 +6434,23 @@ function corruptBoss4PuzzleTrialResultText() {
 }
 
 function showResult() {
+  globalThis.TrialLaneFault?.reset();
+  if(boss6TrialMode){
+    if(life<=0&&!(typeof currentSong!=="undefined"&&currentSong==="boss6")){triggerBoss6TrialFailure();return;}
+    if(showResult.called||boss6TrialFailed)return;
+    document.getElementById("trialBoundaryCrossed")?.remove();document.getElementById("trialBoundaryDim")?.remove();globalThis.Boss6BrokenScore?.reset();
+    clearGuardianSlip();started=false;starting=true;pauseMusicPlayback();pauseButton.disabled=true;
+    retryButton.disabled=true;document.getElementById('selectButton').textContent='BACK';
+  }
+  if(facilityAssistReviving)return;
+  if (sanctuaryMode && (sanctuaryFailureTriggered || life <= 0)) {
+    triggerSanctuaryFailure();
+    return;
+  }
   if (showResult.called) return; // 2重呼び出し防止
   showResult.called = true;
+  if(sanctuaryGuardianEvent)clearGuardianSlip();
+  if (sanctuaryMode || boss6TrialMode) retryButton.disabled = true;
   if (boss4SecondTrialGameplayActive) {
     document.body.classList.remove("boss4SecondTrialGameplay");
     document.getElementById("boss4SecondTrialMelodyLayer")?.replaceChildren();
@@ -5424,6 +6479,22 @@ function showResult() {
   const playShardReward = Math.floor(20 * playRewardRatio * playRewardRatio);
   const saveData = JSON.parse(localStorage.getItem("rhythmGame") || "{}");
   const boss4PuzzleWasStarted = saveData.storyFlags?.boss4PuzzleStarted === true;
+  if(currentSong==='song48'&&enemylessBulletChallenge&&life>0)saveData.sanctuarySong48Cleared=true;
+  globalThis.SanctuaryGuardianFlow?.complete({song:currentSong,room:params.get('room'),sanctuary:sanctuaryMode,life});
+  if(sanctuaryMode&&currentSong==='song52'&&params.get('room')==='noesis'&&life>0){
+    try{if(localStorage.getItem('glassbeatSanctuaryMidbossV1')!=='complete')localStorage.setItem('glassbeatSanctuaryNoesisPerformanceV1','complete');sessionStorage.setItem('glassbeatSanctuaryMidbossReturnV1',JSON.stringify({song:'song52',completed:true,at:Date.now()}));}
+    catch(error){console.warn('Noesis completion could not save:',error);}
+  }
+  const sanctuaryRoom = { song53: 'breaka', song50: 'lyra', song47: 'isabel' }[currentSong];
+  if (sanctuaryMode && sanctuaryRoom && params.get('room') === sanctuaryRoom && life > 0) {
+    try {
+      const key = 'glassbeatSanctuaryClearedRoomsV1';
+      const clears = JSON.parse(localStorage.getItem(key) || '{}');
+      clears[sanctuaryRoom] = true;
+      localStorage.setItem(key, JSON.stringify(clears));
+      sessionStorage.setItem('glassbeatSanctuaryClearPresentationV1', JSON.stringify({ room: sanctuaryRoom, at: Date.now() }));
+    } catch (error) { console.warn('Sanctuary clear could not save:', error); }
+  }
 
   if (
     mapMode
@@ -5581,8 +6652,14 @@ unlockRateTitles(saveData, newRate);
 if (bulletChallenge && life > 0 && enemyLife <= 0 && damageTakenDuringPlay === 0) {
   unlockSpecialTitle(saveData, "bulletNoDamage");
 }
+if (currentSong === "song48" && enemylessBulletChallenge && life > 0 && damageTakenDuringPlay === 0) {
+  unlockSpecialTitle(saveData, "song48ChallengeNoHit");
+}
 if (life > 0 && missCount === 1) {
   unlockSpecialTitle(saveData, "clearWithOneMiss");
+}
+if (life > 0 && maxCombo >= 1000) {
+  unlockSpecialTitle(saveData, "clearWithThousandCombo");
 }
 const totalJudgementNotes = getTotalJudgementNoteCount();
 if (
@@ -5657,31 +6734,17 @@ resultPartnerImage.style.bottom =
   // リザルト画面に値をセット
   resultTitle.textContent = songInfo.title;
   resultArtist.textContent = songInfo.artist;
-resultDifficulty.textContent =
+resultDifficulty.textContent = enemylessBulletChallenge ? "CHALLENGE Lv.？" :
   currentChart.difficulty.toLowerCase() === "scrapped"
     ? `SCRAPPED Lv.${currentChart.level > 0 ? getDisplayedChartLevel(currentChart.level) : "？"}`
-    : currentChart.difficulty + " Lv." + getDisplayedChartLevel(currentChart.level);
+    : getChartDisplayDifficulty(currentChart) + " Lv." + getDisplayedChartLevel(currentChart.level);
 resultDifficulty.hidden = boss3Intro && currentSong === "boss3";
 
 // ジャケット画像
 document.getElementById("resultJacket").src = `songs/${currentSong}/jacket.png`;
 
 // 難易度ごとの色設定
-resultDifficulty.style.background = "";
-resultDifficulty.style.webkitBackgroundClip = "";
-resultDifficulty.style.webkitTextFillColor = "";
-resultDifficulty.style.color = "";
-if (currentChart.difficulty.toLowerCase() === "basic") {
-  resultDifficulty.style.color = "cyan";
-} else if (currentChart.difficulty.toLowerCase() === "expert") {
-  resultDifficulty.style.color = "#FF4444";
-} else if (currentChart.difficulty.toLowerCase() === "fracture") {
-  resultDifficulty.style.background = "linear-gradient(90deg, #FFB7C5, #B7E0FF)";
-  resultDifficulty.style.webkitBackgroundClip = "text";
-  resultDifficulty.style.webkitTextFillColor = "transparent";
-} else if (currentChart.difficulty.toLowerCase() === "scrapped") {
-  resultDifficulty.style.color = "#888888";
-}
+applyChartDifficultyStyle(resultDifficulty,currentChart);
 
   resultScore.textContent = finalScore.toString().padStart(7, "0");
   resultPlayRewardRate.textContent = `${playRewardPercent}%`;
@@ -5698,7 +6761,9 @@ if (currentChart.difficulty.toLowerCase() === "basic") {
   resultRank.style.webkitTextFillColor = rankText.style.webkitTextFillColor || "";
 
   // バッジ表示
-if (life <= 0) {
+if (boss6TrialMode) {
+  resultBadge.textContent = "";
+} else if (life <= 0) {
   resultBadge.textContent = "FAILED";
   resultBadge.style.color = "#888888";
   resultBadge.style.transform = "rotate(10deg)";
@@ -5732,13 +6797,7 @@ if (life <= 0) {
   resultFast.textContent = "Fast: " + fastCount;
   resultLate.textContent = "Late: " + lateCount;
 
-  const totalCombo = getTotalJudgementNoteCount();
-  const achievementRate = totalCombo > 0
-    ? Math.min(100, (maxCombo / totalCombo) * 100)
-    : 0;
-  resultAchievementGauge.style.setProperty("--achievement-rate", achievementRate + "%");
-  resultAchievementGauge.setAttribute("aria-valuenow", achievementRate.toFixed(1));
-  resultAchievementRate.textContent = "Max Combo:" + maxCombo;
+  renderMaxComboInterval(getTotalJudgementNoteCount());
 
   setTimeout(() => {
     document.getElementById("songInfo").style.display = "none";
@@ -5756,7 +6815,7 @@ if (life <= 0) {
     retryButton.disabled = true;
     setTimeout(mapAttemptFailed ? showMapAttemptFailureEffect : showMapPieceRestoreEffect, 1400);
   }
-  if (storyChallenge) {
+  if (storyChallenge || sanctuaryMode || boss6TrialMode) {
     retryButton.disabled = true;
   }
   if (boss3Challenge && currentSong === "song19" && life > 0) {
@@ -5809,8 +6868,12 @@ if (life <= 0) {
 }
 
 async function startGamePlay({ immediate = false } = {}) {
+  trialLaneFaultTiming=null;
+  globalThis.TrialLaneFault?.reset();
 
-  if (!gameAssetsReady || started || starting) return;
+  if (!gameAssetsReady || started || starting || (typeof paused!=='undefined'&&paused)) return;
+  
+  if(typeof sanctuaryGuardianEvent!=='undefined'&&sanctuaryGuardianEvent){guardianOverdriveTiming=null;globalThis.GuardianOverdrive?.reset();}
 
   if (song35StoryChallenge) {
     const saveData = JSON.parse(localStorage.getItem("rhythmGame") || "{}");
@@ -5818,18 +6881,41 @@ async function startGamePlay({ immediate = false } = {}) {
     localStorage.setItem("rhythmGame", JSON.stringify(saveData));
   }
 
+  if(typeof currentSong!=='undefined'&&currentSong==='boss6'){resetBoss6LowerGlow();resetBoss6BackgroundAccent();resetBoss6FinalInk();resetBoss6Background2Transition();resetBoss6Background3Transition();if(boss6TrialMode)prepareBoss6HeldNotes();else{boss6HeldState?.flash?.remove();boss6HeldState=null;}prepareBoss6EchoNotes();resetBoss6LaneCut();resetBoss6LaneReturn();resetBoss6EdgeGlow();resetBoss6ReadabilityDim();boss6EyeTiming=null;boss6BrokenScoreTiming=null;globalThis.Boss6Eyes?.reset();globalThis.Boss6BrokenScore?.reset();}
+  document.body.classList.remove('f13BackgroundShake');
+  f13BackgroundFadeComplete=false;
+  if(f13IntroMode)document.body.style.backgroundImage="url('songs/song54/background.png')";
+  f13ReverseState = null;
+  f13HudRevealed=false;f13HudRevealAt=null;document.body.classList.remove('f13HudRevealed');
+  globalThis.F13OrnamentRays?.reset();
   starting = true;
   pauseMusicPlayback({ reset: true });
 
   // 音源の準備中に譜面時計を進めると、0秒で音源時計へ切り替わる際に
   // 最初のノーツだけ一瞬停止して見える。譜面を動かす前に準備を完了させる。
   if (!immediate) await primeMusicPlayback();
+  if(boss6TrialMode){
+    startText.style.display='none';
+    if(!await globalThis.Boss6Trial.intro(boss6TrialState,musicVolume,{
+      target:document.getElementById('songDifficulty'),
+      level:getDisplayedChartLevel(getCurrentChartInfo().level,true),
+      onReveal(preserveMarkup=false){
+        const element=document.getElementById('songDifficulty'),chart=getCurrentChartInfo();
+        if(!preserveMarkup)element.textContent=getChartDisplayDifficulty(chart)+' Lv.'+getDisplayedChartLevel(chart.level);
+        applyChartDifficultyStyle(element,chart);
+      }
+    })){starting=false;return;}
+    for(const key of Object.keys(keys))keys[key]=false;
+    clearGuardianSlip();
+  }
 
+  if(boss6TrialMode)document.body.classList.add('boss6TrialPlaying');
   started = true;
   musicStarted = false;
   musicEndedAtPerformance = null;
   musicEndedAtMs = 0;
   normalClearReady = false;
+  trialBoundaryStartedAt=null;trialBoundaryLastJudgedAt=null;document.getElementById("trialBoundaryCrossed")?.remove();document.getElementById("trialBoundaryDim")?.remove();
   resultDelayFadeActive = false;
   resultDelayFadeStartVolume = 1;
 
@@ -6378,16 +7464,17 @@ function setupBulletChallenge() {
   if (!bulletChallenge || !heartPlayer) return;
 
   heartPlayer.classList.remove("hidden");
-  comboText.style.display = "none";
+  document.getElementById("musicNoteHealHint")?.classList.remove("hidden");
+  comboText.style.display = enemylessBulletChallenge ? "block" : "none";
   fastLateText.style.display = "none";
-  document.getElementById("enemyLifeArea")?.classList.remove("hidden");
+  document.getElementById("enemyLifeArea")?.classList.toggle("hidden", enemylessBulletChallenge);
   enemyLife = maxEnemyLife;
   document.getElementById("enemyMissionComplete")?.classList.add("hidden");
   updateEnemyLifeBar();
   updateHeartFromPointer(window.innerWidth / 2);
 
   const tutorialOverlay = document.getElementById("bulletTutorialOverlay");
-  if (tutorialOverlay) {
+  if (tutorialOverlay && !enemylessBulletChallenge) {
     bulletTutorialActive = true;
     tutorialOverlay.classList.remove("hidden", "closing");
   }
@@ -6541,6 +7628,7 @@ if (note.type === "long") {
   if (diff < 60) {
     note.holdResult = "perfect";
     note.holding = true;
+    triggerF13ReverseNotes(note, judgedMs);
     showJudgeText("Perfect!","#FFD84A", laneIndex);
     fastLateText.textContent = "";
 spawnParticles(laneIndex, "#FFE87C");
@@ -6548,6 +7636,7 @@ spawnParticles(laneIndex, "#FFE87C");
   } else if (diff < 120) {
     note.holdResult = "good";
     note.holding = true;
+    triggerF13ReverseNotes(note, judgedMs);
     showJudgeText("Good!","#88FF88", laneIndex);
     fastLateText.textContent = judgedMs < note.hitTime ? "Fast" : "Late";
     if (judgedMs < note.hitTime) {
@@ -6569,6 +7658,7 @@ if (diff < 40) {
   fastLateText.textContent = "";
   combo++;
   maxCombo = Math.max(maxCombo, combo);
+  recordComboJudgement(true);
   yellowPerfectCount++
   applyJudgementRecoverySkill("yellowPerfect");
   score += perfectScore + 1;
@@ -6589,6 +7679,7 @@ spawnParticles(laneIndex, "#FFE87C");
   fastLateText.textContent = judgedMs < note.hitTime ? "Fast" : "Late";
   combo++;
   maxCombo = Math.max(maxCombo, combo);
+  recordComboJudgement(true);
     perfectCount++;
     applyJudgementRecoverySkill("perfect");
   if (judgedMs < note.hitTime) {
@@ -6614,6 +7705,7 @@ spawnParticles(laneIndex, "#FFE87C");
   fastLateText.textContent = judgedMs < note.hitTime ? "Fast" : "Late";
   combo++;
   maxCombo = Math.max(maxCombo, combo);
+  recordComboJudgement(true);
   goodCount++
   applyHardGaugeGoodDamage();
   applyJudgementRecoverySkill("good");
@@ -6641,6 +7733,7 @@ spawnParticles(laneIndex, "#FFE87C");
   } else {
     lateCount++;
   }
+  distortGuardianLanes(note);
   applyMiss(false); // showJudgeTextをスキップ
   note.active = false;
   burstStoryChallengeDualSymbol(note);
@@ -6695,6 +7788,7 @@ function applyMirrorChartSkill() {
     if (note.lanes) {
       note.lanes = note.lanes.map(lane => mirrorLane(lane));
       note.lanes.sort((a, b) => a - b);
+      [note.extendLeft, note.extendRight] = [note.extendRight || 0, note.extendLeft || 0];
     }
 
     if (note.lane !== undefined) {
@@ -6847,7 +7941,7 @@ function startSong35FinalPuzzleEffect(buildupDuration) {
     paused = true;
     setTimeout(() => {
       issueBoss4AccessTicket(currentDifficulty, true);
-      location.href = `game.html?song=boss4&difficulty=${currentDifficulty}&boss4ChaosIntro=1`;
+      location.href = (globalThis.ChartAccess?.authorize(`game.html?song=boss4&difficulty=${currentDifficulty}&boss4ChaosIntro=1`) || (`game.html?song=boss4&difficulty=${currentDifficulty}&boss4ChaosIntro=1`));
     }, 700);
   }, buildupDuration);
 }
@@ -6964,6 +8058,17 @@ function triggerSong35FinalPuzzle(currentMs) {
 
 // TODO(boss4): boss4完成後、Ctrl+Shift+C の演出確認ショートカットを削除する。
 window.addEventListener("keydown", event => {
+  if((!globalThis.Chapter6Access||globalThis.Chapter6Access.debug)&&event.ctrlKey&&event.shiftKey&&event.code==='KeyS'){
+    event.preventDefault();event.stopImmediatePropagation();
+    if(!event.repeat)pauseGameplay(true);
+    return;
+  }
+  if(boss6PreviewActive){event.preventDefault();event.stopImmediatePropagation();return;}
+  if((!globalThis.Chapter6Access||globalThis.Chapter6Access.debug)&&currentSong==='song54'&&event.ctrlKey&&event.shiftKey&&event.code==='KeyC'){
+    event.preventDefault();event.stopImmediatePropagation();
+    if(!event.repeat)debugReplayBoss6FromF13();
+    return;
+  }
   if (
     currentSong !== "song35" ||
     song35StoryChallenge ||
@@ -7046,8 +8151,8 @@ function updateSong35LightLines(currentMs) {
 
 // ---- 起動 ----
 async function startGame() {
-  if (!boss4AccessAuthorized) return;
-  await Promise.all([loadSongInfo(), loadTitleDefinitions(), loadRateSongCatalog()]);
+  if(await loadSongInfo()===false)return;
+  await Promise.all([loadTitleDefinitions(),loadRateSongCatalog()]);
 
   if (song35StoryChallenge) {
     disposeStoryChallengeIntro();
@@ -7056,11 +8161,11 @@ async function startGame() {
   await Promise.all([
     loadChart(),
     preloadCurrentGameImages(),
+    currentSong==='boss6'&&boss6TrialMode?globalThis.Boss6Eyes?.preload():Promise.resolve(),
     preloadMusicForPlayback(),
     loadMapMissionContext()
   ]);
   if (mapPieceChallengeLocked) return;
-  unlockGameStartSpecialTitles();
   setupBulletChallenge();
 
   if (currentSong === "song11") {
@@ -7116,7 +8221,20 @@ async function startGame() {
         // 129小節目の最後までを含め、130小節目以降は通常譜面に戻す。
         lastHitExclusiveMs: getNoteTime(130, [0, 1]) + offset
       }
-    : null;
+    : currentSong === "song50"
+      ? {
+          reverseStartMs: getNoteTime(87, [0, 1]) + offset,
+          stopMs: getNoteTime(90, [0, 1]) + offset,
+          resumeMs: getNoteTime(90, [1, 2]) + offset,
+          // 87小節目頭のノーツは通常判定とし、その後の譜面を逆走させる。
+          firstHitMs: getNoteTime(87, [0, 1]) + offset + 0.001,
+          lastHitExclusiveMs: Infinity
+        }
+      : null;
+
+  prepareStopDrawingAdjustments();
+  if(currentSong==='boss6'&&boss6TrialMode)prepareBoss6HeldNotes();
+  if (currentSong === "song50") configureSong50ReverseTiming(boss4ReverseChartTiming);
 
   setupPartnerSkill();
   prepareGameplaySpawnQueues();
@@ -7143,14 +8261,26 @@ async function startGame() {
     await warmBoss4Background3Video();
   }
 
+  if(boss6TrialMode)document.getElementById("song19HardCondition").textContent="HARD+:GOOD以下でライフが減少\nスリップダメージ";
+  if(boss6TrialMode&&[0,3].includes(boss6TrialState.stage)){
+    const entry=globalThis.Boss6Trial.entry(boss6TrialState,musicVolume);
+    hideAssetLoadingScreen();
+    fadeOverlay.classList.add('fadeIn');
+    await entry;
+  }
   gameAssetsReady = true;
   hideAssetLoadingScreen();
+  if(boss6TrialMode&&boss6TrialState.stage===2&&boss6TrialState.story12Read&&new URLSearchParams(location.search).get('boss6PreviewResume')==='1'){
+    beginBoss6TrialPreview();return;
+  }
 
-  if (boss4ChaosIntroMode) {
+  if(boss6TrialMode&&boss6TrialState.stage===3){
+    await startGamePlay();
+  } else if (boss4ChaosIntroMode) {
     playBoss4ChaosIntro();
   } else if (boss5IntroMode) {
     runBoss5AwakeningSequence();
-  } else if (autoStart) {
+  } else if (autoStart && !sanctuaryGuardianEvent && !boss6TrialMode) {
     setTimeout(() => startGamePlay(), 800);
   }
 
@@ -7184,7 +8314,9 @@ function goToSelect() {
       : mapPieceWasNewlyCleared && currentMapPieceId
       ? `&restored=${encodeURIComponent(currentMapPieceId)}`
       : "";
-    location.href = mapMode && currentMapId
+    location.href = boss6TrialMode ? 'select.html?song=boss6' : sanctuaryMode
+      ? (sanctuaryBulletEvent ? 'sanctuary.html?return=facility-return' : sanctuaryGuardianEvent ? 'sanctuary.html?return=guardian' : 'sanctuary.html')
+      : mapMode && currentMapId
       ? `unlock-map.html?map=${encodeURIComponent(currentMapId)}${outcomeQuery}`
       : boss4PuzzleTransitionPending
       ? "select.html?song=song35"
@@ -7192,11 +8324,12 @@ function goToSelect() {
       ? "story.html?episode=chapter3_episode13"
       : boss3Challenge
       ? "story.html?episode=chapter3_episode12"
-      : `select.html?song=${currentSong}&difficulty=${currentDifficulty}${scrappedDifficulty ? "&scrapped=1" : ""}`;
+      : `select.html?song=${currentSong}&difficulty=${currentDifficulty}${selectableChallenge ? "&challenge=1" : scrappedDifficulty ? "&scrapped=1" : ""}`;
   }, 600);
 }
 
 retryButton.addEventListener("click", () => {
+  if (sanctuaryMode || boss6TrialMode) return;
   resultBGM.pause();
   resultBGM.currentTime = 0;
   blackOverlay.classList.add("dark");
@@ -7206,22 +8339,18 @@ retryButton.addEventListener("click", () => {
   }, 600);
 });
 
+function pauseGameplay(force=false){
+  if((!force&&bulletPauseLocked&&started)||paused||showResult.called||(!started&&(starting||!gameAssetsReady)))return false;
+  paused=true;pauseStartedAt=performance.now();
+  for(const key of Object.keys(keys))keys[key]=false;
+  if(musicStarted)pauseMusicPlayback();
+  pauseScreen.classList.add('visible');
+  setTimeout(()=>pauseScreen.classList.add('fadeIn'),100);
+  return true;
+}
+
 pauseButton.addEventListener("click", () => {
-  pauseButton.blur();
-  if (bulletPauseLocked || paused || showResult.called) return;
-
-  paused = true;
-  pauseStartedAt = performance.now();
-  for (const key of Object.keys(keys)) keys[key] = false;
-
-  if (musicStarted) {
-    pauseMusicPlayback();
-  }
-
-  pauseScreen.classList.add("visible");
-  setTimeout(() => {
-    pauseScreen.classList.add("fadeIn");
-  }, 100);
+  pauseButton.blur();pauseGameplay();
 });
 
 const pauseRetryButton = document.getElementById("pauseRetry");
@@ -7230,12 +8359,29 @@ if (mapMode) {
 }
 
 pauseRetryButton.addEventListener("click", () => {
+  if (sanctuaryFailureTriggered) return;
   if (mapMode) return;
   if (currentSong === "boss4") issueBoss4AccessTicket(currentDifficulty, boss4ChaosIntroMode);
   location.reload();
 });
 
-document.getElementById("selectButton").addEventListener("click", () => {
+document.getElementById("selectButton").addEventListener("click", async () => {
+  if(boss6TrialMode){
+    const back=document.getElementById('selectButton');
+    if(!showResult.called||back.disabled||boss6TrialFailed)return;
+    back.disabled=true;resultBGM.pause();resultBGM.currentTime=0;
+    try{await globalThis.Boss6Trial.advance(life);}catch(error){console.warn('Next trial could not start:',error);back.disabled=false;}
+    return;
+  }
+  if (sanctuaryBulletEvent && life > 0) {
+    resultBGM.pause();
+    resultBGM.currentTime = 0;
+    blackOverlay.classList.add("dark");
+    setTimeout(() => {
+      location.href = "story.html?episode=chapter6_episode8&source=song48Event";
+    }, 600);
+    return;
+  }
   if (boss5IntroMode) {
     resultBGM.pause();
     resultBGM.currentTime = 0;
@@ -7386,7 +8532,7 @@ function debugForceClear() {
 }
 
 document.addEventListener("keydown", (e) => {
-  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "c") {
+  if ((!globalThis.Chapter6Access || globalThis.Chapter6Access.debug) && e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "c") {
     e.preventDefault();
     debugForceClear();
   }
@@ -7426,13 +8572,14 @@ function applyPlayFractureTitleBadge(element, title) {
   const eligible = title?.category === "songRecord"
     && ["fc", "ap", "up"].includes(condition)
     && difficulties.length > 0
-    && difficulties.every(value => String(value || "").trim().toLowerCase() === "fracture");
+    && difficulties.every(value => ["fracture", "eclipse"].includes(String(value || "").trim().toLowerCase()));
   if (!element) return;
   const text = element.querySelector(".profileTitleMarqueeText");
   text?.querySelector(".titleFractureBadgeMark")?.remove();
   if (!text || !eligible) return;
   const badge = document.createElement("span");
   badge.className = "titleFractureBadgeMark";
+  if ((title.difficulties || [title.difficulty]).every(value => String(value || "").trim().toLowerCase() === "eclipse")) badge.classList.add("titleEclipseBadgeMark");
   badge.setAttribute("aria-hidden", "true");
   text.prepend(badge);
 }

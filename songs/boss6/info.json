@@ -1,0 +1,38 @@
+{
+  "title": "Paranoia Abyss",
+  "artist": "Lusumi",
+   "background":"background.png",
+  "charts":[{"difficulty": "BASIC","level": 10.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 13.8, "file": "expert.txt" }, { "difficulty": "FRACTURE", "displayDifficulty": "ECLIPSE", "level": 15.8, "file": "eclipse.txt" }],
+  "achievementTitles": [
+  {
+    "id": "boss6achieve0",
+    "name": "Into the Abyss",
+    "difficulty": ["BASIC", "EXPERT","ECLIPSE"],
+    "condition": "play"
+  },
+  {
+    "id": "boss6achieve",
+    "name": "領域侵犯-深淵-",
+    "difficulty": ["BASIC", "EXPERT"],
+    "condition": "fc"
+  },
+  {
+    "id": "boss6achieve2",
+    "name": "SANITY: ZER0",
+    "difficulty": ["ECLIPSE"],
+    "condition": "fc"
+  },
+  {
+    "id": "boss6achieve3",
+    "name": "領域審判-禁忌-",
+    "difficulty": ["BASIC","EXPERT"],
+    "condition": "ap"
+  },
+  {
+    "id": "boss6achieve4",
+    "name": "ØMNIPARANØIA",
+    "difficulty": "ECLIPSE",
+    "condition": "ap"
+  }
+]
+}

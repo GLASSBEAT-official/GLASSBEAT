@@ -3,7 +3,7 @@
     {
       "name": "GLASSBEAT",
       "image": "assets/folders/glassbeat.png",
-      "songs": ["song6","song22","song13","song23", "song24","song4","song7","song32","song30","song37","song45","song46"]
+      "songs": ["song6","song22","song13","song23", "song24","song4","song7","song32","song30","song37","song45","song46","song55","song56","song58"]
     },
     {
       "name": "はじまりの歌",
@@ -29,6 +29,12 @@
     "name": "硝子越しの残響",
       "image": "assets/folders/zankyo.png",
       "songs": ["song41","song38","song39","song44","song42","song40","song28","song43","boss5"]
+  },
+  {
+    "id": "chapter6",
+    "name": "運命の変奏曲",
+    "image": "assets/folders/unmei.png",
+    "songs": ["song51","song12","song49","song50","song53","song47","song52","song48","song57","song54","boss6"]
   }
   ]
 }

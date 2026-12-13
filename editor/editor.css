@@ -80,6 +80,17 @@ body {
   cursor: pointer;
 }
 
+.controlGroup input[type="range"] {
+  width: 100%;
+  accent-color: cyan;
+  cursor: pointer;
+}
+
+#noteSoundVolumeValue {
+  color: cyan;
+  font-variant-numeric: tabular-nums;
+}
+
 #noteTypeButtons {
   display: flex;
   gap: 4px;
@@ -556,12 +567,9 @@ body {
 .editorNote.damageDiamond {
   width: 34px;
   height: 34px;
-  background:
-    radial-gradient(circle at 48% 43%, rgba(255, 245, 255, 0.95) 0 7%, rgba(224, 139, 255, 0.82) 18%, transparent 42%),
-    radial-gradient(circle at 38% 30%, #d36cff 0%, #8e2be2 46%, #47106f 76%, rgba(30, 2, 52, 0.9) 100%);
-  background-size: 125% 125%, 115% 115%;
-  border: 1px solid rgba(245, 210, 255, 0.9);
-  box-shadow: 0 0 8px rgba(215, 105, 255, 0.85), 0 0 18px rgba(149, 37, 255, 0.55);
+  background: #9123da;
+  border: 0;
+  box-shadow: none;
   border-radius: 50%;
   z-index: 1;
 }
@@ -573,15 +581,15 @@ body {
 }
 
 .editorNote.musicNote {
-  width: 44px;
-  height: 48px;
+  width: 56px;
+  height: 64px;
   color: #fff2a6;
   background: transparent;
   border: 0;
   font-family: "Times New Roman", "Yu Mincho", serif;
   font-size: 38px;
   font-weight: 700;
-  line-height: 48px;
+  line-height: 64px;
   text-align: center;
   text-shadow:
     0 0 5px rgba(255, 255, 220, 1),
@@ -600,7 +608,7 @@ body {
 }
 
 .editorDamageLongShape polygon {
-  fill: rgba(145, 35, 218, 0.7);
+  fill: #9123da;
   stroke: none;
 }
 
@@ -611,7 +619,7 @@ body {
   border-radius: 0;
   background: #efd3ff;
   border: 2px solid #9f42df;
-  box-shadow: 0 0 8px rgba(180, 75, 255, 0.85);
+  box-shadow: none;
   cursor: move;
   z-index: 2;
 }
@@ -742,6 +750,17 @@ body {
   border: 1px solid #666;
 }
 
+.stopEventItem input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.stopEventItem input[type="number"]::-webkit-inner-spin-button,
+.stopEventItem input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 .stopEventMarker {
   position: absolute;
   left: 0;
@@ -807,3 +826,24 @@ body {
   background: #FF4444;
   color: white;
 }
+
+/* The five lanes share a viewport-centered origin, leaving room for extended DUALs. */
+#editorArea { --lane-origin: calc(50vw - 470px); }
+#editorCanvas { overflow-x: hidden; }
+#editorCanvas > * { translate: var(--lane-origin) 0; }
+#laneHeader { position: relative; left: var(--lane-origin); width: 500px; }
+#judgeLine { left: var(--lane-origin); right: auto; width: 500px; }
+.editorDualEndpoint { position: absolute; top: -8px; width: 16px; height: 26px; cursor: ew-resize; z-index: 5; border: 1px solid #b9ffff; background: #176b85; border-radius: 3px; }
+.editorDualEndpoint.left { left: -5px; }
+.editorDualEndpoint.right { right: -5px; }
+
+#tempoChangeSection > summary { cursor: pointer; }
+#tempoChangeSection > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+#tempoChangeCount { font-size: 0.85em; font-weight: normal; }
+
+.editorNote.dual { z-index: 11; }
+
+.editorNote.dual.moving{background:linear-gradient(90deg,#5ce5e0,#a894ff);border:1px solid #e6fffb}
+.editorNote.dual.moving::after{content:"↔";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#132634;font-size:14px;line-height:1;pointer-events:none}
+
+#chartLibrarySection{display:flex;flex-direction:column;border-bottom:1px solid #333;padding-bottom:12px}#chartLibrarySection summary{color:#8ddfe5;cursor:pointer;margin-bottom:10px}#chartLibrarySection .controlGroup{margin-bottom:10px}#chartLibrarySection select{width:100%;min-width:0;padding:7px;background:#242a31;border:1px solid #52646e;color:#e0eff2;font:11px/1.5 'M PLUS 1',sans-serif}#libraryReloadButton{width:100%;padding:7px;background:#1c3137;border:1px solid #4d7b84;color:#b7e6e8;cursor:pointer}#libraryReloadButton:disabled{opacity:.4;cursor:default}#libraryLoadStatus{font:11px/1.7 'M PLUS 1',sans-serif;color:#a7c4cb;overflow-wrap:anywhere;margin-top:8px}#libraryLoadStatus[data-error="true"]{color:#ff9a9a}

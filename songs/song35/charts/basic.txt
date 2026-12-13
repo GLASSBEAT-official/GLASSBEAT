@@ -1,6 +1,6 @@
 @bpm,200
 @timesig,3
-@offset,0
+@offset,5
 @tempo,19,0/1,200,4
 @tempo,59,0/1,200,3
 @tempo,93,0/1,200,4

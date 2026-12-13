@@ -1,0 +1,201 @@
+body.boss6TrialMode:not(.boss6TrialFinal){background-image:url('../assets/bg/boss6unlock.png')!important}
+body.boss6TrialMode #lifeFill{background:linear-gradient(90deg,#604398,#a774cf 55%,#dfbaff)!important}
+body.boss6TrialMode #lifeBar{border-color:#d1a9ee;box-shadow:0 0 12px #8b50ad44}
+body.boss6TrialMode #song19HardCondition{display:block;color:#d6b7ed;white-space:pre;line-height:1.7;text-align:center}
+.boss6-trial-intro{position:fixed;inset:0;z-index:20000;display:grid;place-items:center;opacity:0;background:#020106bc;transition:opacity .65s ease;pointer-events:auto}
+.boss6-trial-intro.visible{opacity:1}
+.boss6-trial-strip{position:relative;width:min(820px,94vw);box-sizing:border-box;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:clamp(8px,2.6vw,30px);padding:28px 48px;background:linear-gradient(90deg,#08070be8,#21162bec,#08070be8);clip-path:polygon(4.5% 0,95.5% 0,100% 50%,95.5% 100%,4.5% 100%,0 50%);box-shadow:inset 0 0 42px #170d20;transition:opacity .35s ease}
+.boss6-trial-strip.leaving{opacity:0}
+.boss6-trial-frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.boss6-trial-entry{position:relative;display:grid;grid-template-rows:112px 22px;gap:14px;align-items:center;justify-items:center}
+.boss6-trial-numeral{font:22px/1 Georgia,'Times New Roman',serif;letter-spacing:.08em;color:#d1b3e2}
+.boss6-trial-slot{position:relative;width:56px;height:56px;flex:none;border:1px solid #796287;background:#000;box-shadow:0 0 14px #0008;transition:width .4s,height .4s}
+.boss6-trial-slot img{width:100%;height:100%;object-fit:cover;display:block}
+.boss6-trial-slot.current{width:112px;height:112px;border-color:#f0d7ff;box-shadow:0 0 20px #ae65cc66,0 0 0 4px #b492c51c}
+.boss6-trial-slot.unreached{border-color:#43364e}
+.boss6-trial-arrow{font:22px/1 sans-serif;color:#bd9dd1;transform:translateY(-18px)}
+.boss6-trial-start{position:fixed;left:50%;top:calc(50% + 120px);transform:translateX(-50%);z-index:20;font:20px Orbitron,sans-serif;padding:12px 60px;border:0;background:#ff4444;color:#000;cursor:pointer;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%)}
+.boss6-trial-start:hover{background:#e33}
+.boss6-trial-veil{position:fixed;inset:0;z-index:19000;background:#000;opacity:0;transition:opacity .65s;pointer-events:auto}
+.boss6-trial-veil.visible{opacity:1}
+.boss6-trial-jacket{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:280px;height:280px;background-size:cover;background-position:center;z-index:20002;opacity:1;pointer-events:none;transition:width .6s ease,height .6s ease,opacity .6s ease}
+.boss6-trial-jacket.expand{width:200vw;height:200vh;opacity:0}
+.boss6-trial-intermission{position:fixed;inset:0;z-index:20001;background:#000;display:grid;place-content:center;color:#d9b9ef;font:18px Orbitron,sans-serif;text-align:center}
+@media(max-width:620px){.boss6-trial-strip{gap:8px;padding:24px 20px}.boss6-trial-entry{grid-template-rows:clamp(64px,18vw,96px) 20px;gap:10px}.boss6-trial-numeral{font-size:18px}.boss6-trial-slot{width:clamp(32px,9vw,48px);height:clamp(32px,9vw,48px)}.boss6-trial-slot.current{width:clamp(64px,18vw,96px);height:clamp(64px,18vw,96px)}.boss6-trial-arrow{font-size:15px;transform:translateY(-15px)}}
+@media(prefers-reduced-motion:reduce){.boss6-trial-slot{transition:none}}
+
+body.boss6TrialMode #damageVignette{transition:opacity .15s linear}
+body.boss6TrialMode.guardianSlipActive #lifeFill{animation:boss6SlipPulse .8s ease-in-out infinite alternate}
+@keyframes boss6SlipPulse{from{filter:brightness(.72)}to{filter:brightness(1.2)}}
+@media(prefers-reduced-motion:reduce){body.boss6TrialMode.guardianSlipActive #lifeFill{animation:none}}
+.trial-eclipse-noise{position:relative;isolation:isolate;display:inline-block}
+body.boss6TrialMode.f13IntroMode:not(.resultProfileVisible) #songInfo{opacity:1!important;visibility:visible!important}
+.boss6-trial-intro.visible .eclipse-threshold{animation:boss6EclipseThreshold .9s .65s ease-out both}
+@keyframes boss6EclipseThreshold{0%{filter:brightness(1);box-shadow:0 0 18px #ad64d766}30%{filter:brightness(1.6);box-shadow:0 0 36px #d5a0f5cc,0 0 70px #a851d477}100%{filter:brightness(1);box-shadow:0 0 20px #ae65cc66}}
+.boss6-eclipse-reveal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);opacity:0;isolation:isolate;font:500 clamp(30px,4.5vw,64px)/1.3 Orbitron,sans-serif;letter-spacing:.17em;white-space:nowrap;color:#eedbff;transition:opacity .5s ease,transform 1.1s cubic-bezier(.22,.61,.36,1);text-shadow:0 0 18px #b57cdd88,0 0 45px #8544ae66}
+.boss6-eclipse-reveal.visible{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.boss6-eclipse-unknown{position:absolute;inset:0;text-align:center;opacity:1;transition:opacity .25s ease,filter .25s ease}
+.boss6-eclipse-name{display:inline-block;clip-path:inset(0 100% 0 0);color:transparent;background:linear-gradient(90deg,#f1e7ff,#bda3e3 55%,#8065ac);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;transition:clip-path 1.1s cubic-bezier(.22,.61,.36,1)}
+:is(.boss6-eclipse-reveal,.boss6-eclipse-live) .boss6-secret-noise{inset:-15px -20px;filter:contrast(2) brightness(1.7);transition:opacity 1s ease}
+:is(.boss6-eclipse-reveal,.boss6-eclipse-live).opened .boss6-eclipse-unknown{opacity:0;filter:blur(3px)}
+:is(.boss6-eclipse-reveal,.boss6-eclipse-live).opened .boss6-eclipse-name{clip-path:inset(0)}
+:is(.boss6-eclipse-reveal,.boss6-eclipse-live).opened .boss6-secret-noise{opacity:0}
+.boss6-eclipse-sweep{position:absolute;left:-15%;top:60%;width:18%;height:1px;background:linear-gradient(90deg,transparent,#f3ddff,transparent);box-shadow:0 0 12px #c48cea;opacity:0;pointer-events:none}
+:is(.boss6-eclipse-reveal,.boss6-eclipse-live).illuminated .boss6-eclipse-sweep{animation:boss6EclipseSweep 1.2s ease-out both}
+@keyframes boss6EclipseSweep{0%{opacity:0;transform:translateX(0)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateX(740%)}}
+@media(prefers-reduced-motion:reduce){.boss6-trial-intro.visible .eclipse-threshold{animation:none}.boss6-eclipse-reveal,.boss6-eclipse-name,.boss6-eclipse-unknown{transition:opacity .3s ease}:is(.boss6-eclipse-reveal,.boss6-eclipse-live).illuminated .boss6-eclipse-sweep{animation:none}}
+
+.boss6-eclipse-level{display:inline-block;opacity:0;transition:opacity .7s ease;letter-spacing:.08em}
+:is(.boss6-eclipse-reveal,.boss6-eclipse-live).level-visible .boss6-eclipse-level{opacity:1}
+
+/* The concealed label leaves its HUD position before its name is revealed. */
+:is(.boss6-eclipse-reveal,.boss6-eclipse-live).travelling .boss6-eclipse-unknown{animation:boss6EclipseTransit 1.1s ease-out both}
+@keyframes boss6EclipseTransit{
+  0%,100%{text-shadow:none;filter:none}
+  18%{text-shadow:12px 9px 1px #bd96d955,24px 18px 3px #bd96d922;filter:blur(.35px)}
+  35%{text-shadow:9px 7px 1px #bd96d966,20px 14px 2px #bd96d933;filter:blur(.15px)}
+  62%{text-shadow:5px 3px 1px #bd96d944,11px 7px 2px #bd96d922;filter:none}
+}
+.boss6-eclipse-reveal.returning{transition-duration:.5s,.85s}
+@media(prefers-reduced-motion:reduce){:is(.boss6-eclipse-reveal,.boss6-eclipse-live).travelling .boss6-eclipse-unknown{animation:none}}
+
+.boss6-eclipse-placeholder{display:block;visibility:hidden;margin-top:5px;white-space:nowrap}
+.boss6-eclipse-live{isolation:isolate;white-space:nowrap;text-shadow:0 0 18px #b57cdd88,0 0 45px #8544ae66;pointer-events:none}
+.boss6-eclipse-disclosed .boss6-eclipse-unknown,.boss6-eclipse-disclosed .boss6-secret-noise,.boss6-eclipse-disclosed .boss6-eclipse-sweep{display:none}
+.boss6-eclipse-disclosed .boss6-eclipse-name{clip-path:none;transition:none}
+.boss6-eclipse-disclosed .boss6-eclipse-level{opacity:1;letter-spacing:inherit;transition:none}
+.boss6-eclipse-live .boss6-eclipse-level{letter-spacing:inherit}
+
+body.f13IntroMode:not(.resultProfileVisible) #songInfo{opacity:1!important;visibility:visible!important;animation:none!important}
+
+/* A white vector seal against a softly dimmed playfield. */
+.trial-boundary-crossed{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);z-index:18000;width:min(1040px,94vw);aspect-ratio:1000/340;text-align:center;pointer-events:none;isolation:isolate;animation:trialBoundaryPresence 3.2s ease both}
+.trial-boundary-emblem{display:block;width:100%;height:100%;overflow:visible}
+.boundary-seal{transform-origin:500px 170px;animation:trialBoundarySeal 3.2s cubic-bezier(.18,.7,.25,1) both}
+.boundary-axis{transform-origin:500px 201px;animation:trialBoundaryAxis 3.2s cubic-bezier(.18,.7,.25,1) both}
+.trial-boundary-crossed>span{position:absolute;left:0;right:0;top:46%;display:block;transform:translateY(-50%);font:700 clamp(13px,2.8vw,34px)/1.3 'Orbitron',sans-serif;letter-spacing:.22em;padding-left:.22em;white-space:nowrap;color:#ef4545;-webkit-text-stroke:.35px #ef4545;text-shadow:0 1px 0 #740f1b,0 0 12px #ef45452b;filter:none;animation:trialBoundaryLetters 3.2s ease both}
+@keyframes trialBoundaryPresence{0%{opacity:0}17%,78%{opacity:1}100%{opacity:0}}
+@keyframes trialBoundarySeal{0%{transform:rotate(-12deg) scale(.96);opacity:0}30%,80%{transform:rotate(0) scale(1.12);opacity:.9}100%{transform:rotate(2deg) scale(1.145);opacity:0}}
+@keyframes trialBoundaryAxis{0%,7%{transform:scaleX(.1);opacity:0}28%,80%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1.02);opacity:0}}
+@keyframes trialBoundaryLetters{0%,12%{opacity:0;transform:translateY(calc(-50% + 7px));clip-path:inset(0 50%)}32%,78%{opacity:1;transform:translateY(-50%);clip-path:inset(0)}100%{opacity:0;transform:translateY(calc(-50% - 2px));clip-path:inset(0)}}
+@media(prefers-reduced-motion:reduce){.boundary-seal,.boundary-axis{animation:none}.trial-boundary-crossed>span{animation:none}}
+
+#trialBoundaryDim{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:17999;pointer-events:none;animation:trialBoundaryDim 3.2s ease both}
+@keyframes trialBoundaryDim{0%{opacity:0}22%,75%{opacity:1}100%{opacity:0}}
+
+#boss6TrialPreviewBlackout{position:fixed;inset:0;z-index:100000;background:#000;opacity:0;transition:opacity .85s ease;pointer-events:auto}
+#boss6TrialPreviewBlackout.visible{opacity:1}
+
+/* Trial I: the fermata appears first, then the boundary opens to either side. */
+.boss6-trial-intro.boundary-detected{opacity:1;background:#000}
+.boss6-boundary-detected{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ef0921;background:#000;opacity:0;transition:opacity .5s ease;pointer-events:none}
+.boss6-boundary-detected.present{opacity:1}
+.boss6-boundary-detected.leaving{opacity:0}
+.boss6-boundary-detected>svg{width:min(1200px,92vw);height:auto;overflow:visible}
+.boundary-detected-symbol{opacity:0;transform-origin:600px 91px}
+.present .boundary-detected-symbol{animation:boundaryDetectedSymbol .65s ease both}
+.boundary-detected-line{transform:scaleX(0)}
+.boundary-detected-line.left{transform-origin:535px 91px}
+.boundary-detected-line.right{transform-origin:665px 91px}
+.present .boundary-detected-line{animation:boundaryDetectedExtend 1.05s .35s cubic-bezier(.16,.7,.2,1) both}
+.boundary-detected-title{margin-top:clamp(-20px,-1.5vw,-8px);padding-left:.32em;font:500 clamp(13px,1.8vw,23px)/1.5 'Orbitron','M PLUS 1',sans-serif;letter-spacing:.32em;white-space:nowrap;opacity:0}
+.present .boundary-detected-title{animation:boundaryDetectedTitle .8s .8s ease both}
+@keyframes boundaryDetectedSymbol{from{opacity:0;transform:scale(.93)}to{opacity:1;transform:scale(1)}}
+@keyframes boundaryDetectedExtend{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes boundaryDetectedTitle{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.present .boundary-detected-symbol,.present .boundary-detected-line,.present .boundary-detected-title{animation:none;opacity:1;transform:none}}
+
+#boss6UnlockVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;opacity:0;pointer-events:none}
+#boss6UnlockVideo.visible{opacity:1}
+
+#boss6UnlockVideo{transition:opacity .9s ease}
+#boss6UnlockVideo.leaving{opacity:0}
+body.boss6TrialFinal:not(.resultProfileVisible) :is(#songInfo,#scoreArea,#judgeCounterPanel,#playProfileArea,#playSkillLine,#lifeText,#lifeBar,.lifeHealParticle,#pauseButton,#startText,#fastLate,#storyDualGauge,#enemyLifeArea,#clearSplash,#finishRing){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+body.boss6TrialFinal #assetLoadingScreen{background:#000}
+body.boss6TrialFinal #assetLoadingScreen>*{visibility:hidden}
+.boundary-eye-lower{transform-origin:600px 91px;transform:scaleY(0);opacity:0}
+.boundary-eye-pupil{opacity:0}
+.present.beyond-boundary .boundary-eye-lower{animation:boundaryEyeOpen 1.4s .95s cubic-bezier(.2,.7,.25,1) both}
+.present.beyond-boundary .boundary-detected-symbol>path{transform-origin:600px 91px;animation:boundaryUpperLid 1.4s .95s ease both}
+.present.beyond-boundary .boundary-detected-symbol>circle{transform-origin:600px 91px;animation:boundaryIris 1.4s .95s ease both}
+.present.beyond-boundary .boundary-eye-pupil{animation:boundaryDetectedTitle .8s 1.45s ease both}
+@keyframes boundaryEyeOpen{from{opacity:0;transform:scaleY(0)}to{opacity:1;transform:scaleY(1)}}
+@keyframes boundaryUpperLid{from{transform:scaleY(.65)}to{transform:scaleY(1)}}
+@keyframes boundaryIris{from{transform:scale(1)}to{transform:scale(1.65)}}
+@media(prefers-reduced-motion:reduce){.present.beyond-boundary .boundary-eye-lower{animation:none;opacity:1;transform:none}.present.beyond-boundary .boundary-eye-pupil{animation:none;opacity:1}}
+
+body.boss6TrialFinal #damageVignette{display:none!important}
+
+/* Composite opacity rather than repainting a full-screen shadow every damage tick. */
+body.boss6TrialMode #damageVignette{box-shadow:inset 0 0 160px #f00;opacity:0;will-change:opacity}
+
+#boss6UnlockVideoB{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;opacity:0;pointer-events:none;transition:opacity .9s ease}
+#boss6UnlockVideoB.visible{opacity:1}#boss6UnlockVideoB.leaving{opacity:0}
+#boss6PreviewPresentation{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-start;gap:clamp(42px,7vw,130px);padding:6vw 12vw;box-sizing:border-box;pointer-events:none;transition:opacity .9s ease}
+#boss6PreviewPresentation.leaving{opacity:0}
+.boss6-preview-jacket{width:clamp(190px,35vw,500px);aspect-ratio:1;object-fit:cover;border:1px solid #cabfd755;box-shadow:0 12px 45px #0009;opacity:0;rotate:-5deg;transform-origin:center;transform:translateY(12px);transition:opacity .75s ease,transform .75s ease}
+.boss6-preview-difficulty{opacity:0;transform:translateY(12px);transition:opacity .75s ease,transform .75s ease;pointer-events:none}
+.boss6-preview-jacket.visible,.boss6-preview-difficulty.visible{opacity:1;transform:translateY(0)}
+
+#boss6PreviewPresentation .boss6-preview-difficulty{scale:1.36;transform-origin:left center}
+.boss6-preview-level{position:relative;opacity:0;clip-path:inset(0 0 100% 0)}
+.boss6-level-scan{position:absolute;left:0;right:0;height:2px;background:#fff3fc;box-shadow:0 0 5px #fff,0 0 10px currentColor;pointer-events:none}
+
+#boss6PreviewPresentation .boss6-preview-plus{position:relative;top:1px;left:-1px;align-self:center;display:inline-block;min-width:0;width:.66em;height:1em;margin-left:-14px;scale:.84;opacity:0;overflow:visible;background:none;-webkit-text-fill-color:initial}
+.boss6-plus-arm{position:absolute;left:50%;top:50%;width:.30em;height:.075em;min-height:2px;margin-top:-.0375em;transform-origin:0 50%;clip-path:polygon(0 0,84% 0,100% 50%,84% 100%,0 100%);background:#fff;filter:drop-shadow(0 0 3px #ffffffbb);pointer-events:none}
+
+#boss6PreviewPresentation .boss6-preview-difficulty.selected::after{right:calc(100% - 115.5px - 3px)}
+
+#boss6PreviewPresentation .boss6-preview-difficulty{column-gap:17px}
+.boss6-plus-impact{position:absolute;left:50%;top:50%;width:1.5em;height:1.5em;margin:-.75em;pointer-events:none;opacity:0;background:#fff5ff;clip-path:polygon(50% 0,55% 42%,78% 22%,58% 45%,100% 50%,58% 55%,78% 78%,55% 58%,50% 100%,45% 58%,22% 78%,42% 55%,0 50%,42% 45%,22% 22%,45% 42%)}
+.boss6-plus-impact-core{position:absolute;left:50%;top:50%;width:.13em;height:.13em;margin:-.065em;border-radius:50%;background:#fff;box-shadow:0 0 7px 3px #fff6ff,0 0 17px 7px #bb84ed99;opacity:0;pointer-events:none}
+
+/* A brief signal fault at the exact end of the preview audio. */
+#boss6TrialPreviewBlackout.boss6-preview-exiting::before,#boss6TrialPreviewBlackout.boss6-preview-exiting::after{content:"";position:absolute;inset:0;pointer-events:none}
+#boss6TrialPreviewBlackout.boss6-preview-exiting::before{z-index:4;background:linear-gradient(transparent 0 19%,#ff123b88 19% 19.6%,transparent 19.6% 54%,#fb325c99 54% 55%,transparent 55% 81%,#d4002e88 81% 82%,transparent 82%),repeating-linear-gradient(0deg,#c7002755 0 1px,transparent 1px 5px);border-block:2px solid #fa2048;box-sizing:border-box;animation:boss6SignalFault 1s steps(1,end) both}
+#boss6TrialPreviewBlackout.boss6-preview-exiting::after{z-index:5;background:#000;animation:boss6SignalBlackout 1s linear both}
+.boss6-preview-exiting>video,.boss6-preview-exiting>#boss6PreviewPresentation{transform-origin:50% 50%;animation:boss6SignalTear 1s steps(1,end) both;will-change:transform}
+@keyframes boss6SignalFault{0%{opacity:.7;transform:translateY(0)}12%{opacity:.95;transform:translateY(-7px)}23%{opacity:.25;transform:translateY(3px)}32%{opacity:.8;transform:translateY(-2px)}46%,100%{opacity:0;transform:none}}
+@keyframes boss6SignalBlackout{0%{opacity:0}20%{opacity:.15}27%{opacity:.65}34%{opacity:.25}48%{opacity:.85}70%,100%{opacity:1}}
+@keyframes boss6SignalTear{0%{transform:translate3d(0,0,0) scale(1.01)}10%{transform:translate3d(-10px,0,0) skewX(-1.5deg) scale(1.025)}18%{transform:translate3d(5px,0,0) skewX(.8deg) scale(1.02)}27%{transform:translate3d(0,0,0) scale(1.01)}34%{transform:translate3d(-4px,1px,0) scale(1.025)}48%,100%{transform:translate3d(0,0,0) scale(1.01)}}
+@media(prefers-reduced-motion:reduce){.boss6-preview-exiting>video,.boss6-preview-exiting>#boss6PreviewPresentation{animation:none}#boss6TrialPreviewBlackout.boss6-preview-exiting::before{display:none}#boss6TrialPreviewBlackout.boss6-preview-exiting::after{animation:none;opacity:1}}
+
+.boss6-difficulty-trace{position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);overflow:visible;opacity:0;pointer-events:none}
+.boss6-difficulty-trace path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-dasharray:.2 .8;filter:drop-shadow(0 0 2px currentColor)}
+.boss6-difficulty-echo{position:absolute;left:calc(100% + 8px);top:50%;width:clamp(45px,8vw,100px);height:1px;background:linear-gradient(90deg,currentColor,transparent);transform-origin:left center;opacity:0;pointer-events:none}
+#boss6PreviewAtmosphere{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1s ease}#boss6PreviewAtmosphere.visible{opacity:1}
+.boss6-preview-sweep{position:absolute;inset:0;background:linear-gradient(180deg,transparent,rgba(206,155,226,.05) 48%,rgba(233,194,244,.16) 50%,transparent 53%);height:14vh;animation:boss6PreviewSweep 9s linear infinite;will-change:transform}
+.boss6-preview-mote{position:absolute;top:86%;width:2px;height:7px;background:#d8bedb;opacity:0;animation:boss6PreviewMote 11s linear infinite;will-change:transform,opacity}
+@keyframes boss6PreviewSweep{from{transform:translateY(-20vh)}to{transform:translateY(110vh)}}
+@keyframes boss6PreviewMote{0%{opacity:0;transform:translate3d(0,0,0) rotate(24deg)}20%{opacity:.35}75%{opacity:.25}100%{opacity:0;transform:translate3d(20px,-70vh,0) rotate(24deg)}}
+.boss6-preview-exiting #boss6PreviewAtmosphere{opacity:0;transition:opacity .3s ease}
+@media(prefers-reduced-motion:reduce){.boss6-preview-sweep,.boss6-preview-mote{animation:none;display:none}}
+
+.boss6-preview-sweep-second{animation-delay:-4.5s;opacity:.7}
+
+.boss6-preview-info{display:flex;flex-direction:column;align-items:flex-start;gap:26px;margin-top:40px;position:relative}
+.boss6-preview-title{margin:0;color:#f2eaf5;font:700 clamp(18px,2.3vw,36px)/1.35 Orbitron,sans-serif;letter-spacing:.055em;white-space:nowrap;opacity:0;transform:translateY(10px);transition:opacity .8s ease,transform .8s ease;text-shadow:0 2px 12px #000b}
+.boss6-preview-title.visible{opacity:1;transform:translateY(0)}
+
+.boss6-preview-info{gap:0}
+.boss6-preview-title{margin-bottom:10px}
+.boss6-preview-artist{margin:0 0 30px;color:#d8d8d8;font:400 16px/1.5 Orbitron,"M PLUS 1",sans-serif;letter-spacing:.04em;opacity:0;transform:translateY(10px);transition:opacity .8s ease,transform .8s ease}
+.boss6-preview-artist.visible{opacity:1;transform:translateY(0)}
+
+.boss6-trial-retry-choice{position:fixed;inset:0;z-index:30000;box-sizing:border-box;background:radial-gradient(ellipse at 50% 48%,#35174766,transparent 60%),#030107f2;display:grid;place-items:center;padding:24px;color:#f1e6ff;font-family:Orbitron,'M PLUS 1',sans-serif;opacity:0;transition:opacity .45s ease}
+.boss6-trial-retry-choice.visible{opacity:1}
+.boss6-trial-retry-choice>.trial-retry-options{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(500px,88vw);margin:0;display:flex;flex-direction:column;align-items:center;gap:30px}
+.trial-retry-option{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
+.boss6-trial-retry-choice button{position:relative;display:grid;place-items:center;box-sizing:border-box;width:min(270px,80vw);height:64px;padding:0 30px;border:0;background:linear-gradient(110deg,#bd91d8,#604070 65%,#9b70b4);color:#f2e4ff;cursor:pointer;clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%)}
+.boss6-trial-retry-choice button::before{content:'';position:absolute;inset:1px;background:linear-gradient(110deg,#281634,#100b18);clip-path:inherit;pointer-events:none}
+.trial-retry-name{position:relative;font:500 clamp(18px,2.3vw,23px)/1 Orbitron,sans-serif;letter-spacing:.12em}
+.trial-retry-description{font:400 clamp(11px,1.2vw,13px)/1.7 'M PLUS 1',sans-serif;letter-spacing:.025em;color:#b8a8c4;text-align:center}
+.boss6-trial-retry-choice button:hover,.boss6-trial-retry-choice button:focus-visible{background:#dfb7fa;outline:none}.boss6-trial-retry-choice button:hover::before,.boss6-trial-retry-choice button:focus-visible::before{background:linear-gradient(110deg,#432253,#21112e)}
+.trial-retry-life-bar{border-color:#d1a9ee;box-shadow:0 0 12px #8b50ad44}
+.trial-retry-life-fill{background:linear-gradient(90deg,#604398,#a774cf 55%,#dfbaff)}
+@media(prefers-reduced-motion:reduce){.boss6-trial-retry-choice{transition-duration:.01s}}
+
+.boss6-trial-retry-choice button[data-retry-choice="resume"]{background:linear-gradient(110deg,#9cdbff,#376bad 65%,#66b9ed);color:#def3ff}
+.boss6-trial-retry-choice button[data-retry-choice="resume"]::before{background:linear-gradient(110deg,#112c48,#080f21)}
+.boss6-trial-retry-choice button[data-retry-choice="resume"]:hover,.boss6-trial-retry-choice button[data-retry-choice="resume"]:focus-visible{background:#b8eaff}
+.boss6-trial-retry-choice button[data-retry-choice="resume"]:hover::before,.boss6-trial-retry-choice button[data-retry-choice="resume"]:focus-visible::before{background:linear-gradient(110deg,#214f79,#101e3c)}

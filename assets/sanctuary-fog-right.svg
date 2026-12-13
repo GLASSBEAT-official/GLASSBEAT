@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-240 -100 1680 1000" preserveAspectRatio="none">
+  <defs>
+    <filter id="cloud" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".003 .006" numOctaves="1" seed="29"/>
+      <feColorMatrix type="matrix" values=".08 0 0 0 .43 .08 0 0 0 .50 .08 0 0 0 .47 0 0 0 0 1"/>
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <filter id="ragged" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency=".003 .006" numOctaves="1" seed="40" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+    <mask id="edge" maskUnits="userSpaceOnUse" x="-240" y="-100" width="1680" height="1000">
+      <path d="M-100 208 C65 133 185 165 330 139 C485 139 650 163 805 145 C965 139 1080 241 1115 316 C1160 407 1095 494 995 532 C870 614 705 629 520 614 C350 642 205 609 40 637 C-90 664 -130 570 -95 490 C-145 380 -130 270 -100 208Z" fill="white" filter="url(#ragged)" transform="translate(1200 0) scale(-1 1)"/>
+    </mask>
+  </defs>
+  <g mask="url(#edge)"><rect x="-240" y="-100" width="1680" height="1000" filter="url(#cloud)"/></g>
+</svg>

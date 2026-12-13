@@ -2,5 +2,5 @@
   "title": "Miniature Garden Journey",
   "artist": "EINE",
    "background":"background.png",
-  "charts":[{"difficulty": "BASIC","level": 6,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 9.2, "file": "expert.txt" }]
+  "charts":[{"difficulty": "BASIC","level": 6,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 9.4, "file": "expert.txt" }]
 }

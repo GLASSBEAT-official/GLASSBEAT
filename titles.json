@@ -58,7 +58,7 @@
     },
     {
       "id": "rate:realm-ruler",
-      "name": "音界の支配者",
+      "name": "彩雲の開闢者",
       "requiredRate": 250,
       "background": "yellow",
       "acquisitionText": "RATE 250.0以上に到達"
@@ -108,6 +108,13 @@
       "storyId": "chapter5_episode7",
       "background": "green",
       "acquisitionText": "ストーリー5-7を読了"
+    },
+    {
+      "id": "story:chapter6-episode13",
+      "name": "終止線なき変奏曲",
+      "storyId": "chapter6_episode13",
+      "background": "green",
+      "acquisitionText": "ストーリー6-13を読了"
     }
   ],
   "specialTitles": [
@@ -126,11 +133,25 @@
       "acquisitionText": "弾幕避けをノーダメージでクリア"
     },
     {
+      "id": "special:untouchable-fugitive",
+      "name": "不可侵の逃亡者",
+      "condition": "song48ChallengeNoHit",
+      "background": "purple",
+      "acquisitionText": "song48のCHALLENGEをノーヒットでクリア"
+    },
+    {
       "id": "special:never-give-up",
       "name": "ネバーギブアップ",
       "condition": "clearWithOneMiss",
       "background": "purple",
       "acquisitionText": "任意の譜面を1ミスでクリア"
+    },
+    {
+      "id": "special:thousand-combo",
+      "name": "千載一遇",
+      "condition": "clearWithThousandCombo",
+      "background": "purple",
+      "acquisitionText": "任意の譜面で1000コンボ以上つないでクリア"
     },
     {
       "id": "special:not-an-idle-game",
@@ -161,18 +182,11 @@
       "acquisitionText": "オフセットを-99msまたは+99msに設定して楽曲をプレイ"
     },
     {
-      "id": "special:god-distorts-world",
-      "name": "神は運命を歪める",
-      "condition": "playCanonForbiddenSong",
-      "background": "purple",
-      "acquisitionText": "パートナー「カノン」を用いてbossまたはsong3をプレイ"
-    },
-    {
       "id": "special:link-tinkerer",
       "name": "リンクいじりんちゅ",
-      "condition": "tamperBoss4Link",
+      "condition": "tamperLockedChartLink",
       "background": "purple",
-      "acquisitionText": "リンクを直接編集して特定楽曲へアクセス"
+      "acquisitionText": "未解禁の難易度・譜面にリンクを直接編集してアクセス"
     },
     {
       "id": "special:map-complete",

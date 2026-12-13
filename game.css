@@ -687,16 +687,7 @@ body {
   text-align: center;
 }
 
-#game {
-  width: 500px;
-  height: 600px;
-  margin: auto;
-  position: relative;
-  background: #222;
-  display: flex;
-  overflow: hidden;
-  z-index: 1;
-}
+
 
 #song28BackgroundTransition {
   position: fixed;
@@ -1182,18 +1173,9 @@ body.boss3Background2HudCovered #playProfileArea {
   display: none !important;
 }
 
-.lane {
-  width: 100px;
-  height: 100%;
-  position: relative;
-  border-left: 1px solid gray;
-  border-right: 1px solid gray;
-  overflow: hidden;
-}
 
-#lane2 {
-  background: #26303a;
-}
+
+
 
 /* boss3初回プレイはレーンを一枚の暗い面として見せる。境界の幅は維持して
    ノーツ座標を変えず、線色だけを透明にする。 */
@@ -1207,21 +1189,8 @@ body.boss3UnlockMinimalHud #game .lane {
   border-right-color: transparent;
 }
 
-#judgeline {
-  position: absolute;
-  bottom: 105px;
-  width: 100%;
-  height: 5px;
-  background: linear-gradient(
-    90deg,
-    #8cffff 0%,
-    #55edff 35%,
-    #28d7ff 50%,
-    #55edff 65%,
-    #8cffff 100%
-  );
-  z-index: 6;
-}
+
+
 
 #judgeline.boss3HeartImpact {
   transform-origin: center;
@@ -1474,6 +1443,13 @@ body.boss3UnlockMinimalHud #game .lane {
   79% { transform: translateY(-4px); }
   91% { transform: translateY(3px); }
   100% { transform: translateY(0); }
+}
+
+/* Only challenge modes place damage notes above chart notes. */
+body.damageNotesInFront{--damage-note-z:96}
+#game #noteClipLayer .damageNote,
+#game #noteClipLayer .damageLongShape {
+  z-index: var(--damage-note-z, 1) !important;
 }
 
 .damageNote {
@@ -2166,36 +2142,19 @@ body.chapter4StoryChallenge #storyDualGauge.missionCompleteLeaving {
   100% { opacity: 0; transform: translate(-50%, -65%) scale(1.8); filter: brightness(2); }
 }
 
-#lifeBar {
-  position: fixed;
-  left: 60px;
-  top: 3%;
-  width: 240px;
-  height: 18px;
-  border: 2px solid white;
-  background: #222;
-  overflow: hidden;
-  border-radius: 10px;
-}
 
-#lifeFill {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: lime;
-  transition:
-  width 0.2s linear,
-  background-color 0.2s linear;
-  border-radius: 7px
-}
+
+
 
 body.song19StoryChallenge #lifeBar,
+body.sanctuaryHardGauge #lifeBar,
 body.mapHardGauge #lifeBar {
   border-color: rgba(142, 225, 255, .96);
   animation: song19LifeBarFlame 1.05s ease-in-out infinite alternate;
 }
 
 body.song19StoryChallenge #lifeFill,
+body.sanctuaryHardGauge #lifeFill,
 body.mapHardGauge #lifeFill {
   background-color: #37bfff !important;
   background-image: linear-gradient(90deg, #176cff, #43d8ff 55%, #b7f5ff);
@@ -2352,7 +2311,8 @@ body.mapHardGauge #lifeFill {
   animation: heartbeat 1.2s ease-in-out infinite;
 }
 
-#song19HardCondition {
+#song19HardCondition,
+#guardianSlipCondition {
   display: none;
   position: absolute;
   left: 50%;
@@ -2366,19 +2326,12 @@ body.mapHardGauge #lifeFill {
 }
 
 body.song19StoryChallenge #song19HardCondition,
+body.sanctuaryHardGauge #song19HardCondition,
 body.mapHardGauge #song19HardCondition {
   display: block;
 }
 
-#lifeText {
-  position: fixed;
-  left: 60px;
-  top: 6%;
-  color: white;
-  font-size: 14px;
-  letter-spacing: 2px;
-  opacity: 0.9;
-}
+
 
 #songInfo {
   position: fixed;
@@ -3102,14 +3055,17 @@ body.mapHardGauge #song19HardCondition {
 }
 
 #resultAchievementFill {
-  width: var(--achievement-rate);
+  position:absolute;
+  left:var(--combo-interval-start);
+  width:var(--combo-interval-width);
   height: 100%;
   background: linear-gradient(90deg, #78e9ff, #d9faff);
 }
 
+#resultAchievementStartMarker,
 #resultAchievementMarker {
   position: absolute;
-  left: clamp(5px, var(--achievement-rate), calc(100% - 5px));
+  left:var(--combo-interval-end);
   top: 50%;
   width: 10px;
   height: 10px;
@@ -3121,7 +3077,7 @@ body.mapHardGauge #song19HardCondition {
 
 #resultAchievementRate {
   position: absolute;
-  left: max(47px, var(--achievement-rate));
+  left:clamp(47px,var(--combo-interval-center),calc(100% - 47px));
   top: 10px;
   min-width: 94px;
   color: #d9faff;
@@ -3928,7 +3884,7 @@ body.boss4ChaosGameplay > *:not(#game):not(#result):not(#boss4ChaosIntro):not(#b
   display: none !important;
 }
 
-body.boss4ChaosGameplay #game > *:not(.lane):not(.note):not(.damageNote):not(.damageLongShape):not(#judgeline):not(#result):not(#combo):not(#fastLate):not(#rushEffectLayer) {
+body.boss4ChaosGameplay #game > *:not(#noteClipLayer):not(.lane):not(.note):not(.damageNote):not(.damageLongShape):not(#judgeline):not(#result):not(#combo):not(#fastLate):not(#rushEffectLayer) {
   display: none !important;
 }
 
@@ -5864,3 +5820,212 @@ body.rushFading #rushEffectLayer::after {
     opacity: 0;
   }
 }
+
+
+
+
+/* Allow DUAL overhang without clipping the fixed-position HUD inside #game. */
+#game { overflow: visible; }
+#noteClipLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  clip-path: inset(0 -300px);
+}
+
+#startText #musicNoteHealHint { display:block; margin-bottom:12px; font-size:18px; color:#fff4a8; }
+#startText #musicNoteHealHint.hidden { display:none; }
+
+body.facility-assist-reviving #roomDialogue::backdrop{background:#0009;transition:background .25s}
+
+.note.dual { z-index: 3; }
+
+#guardianSlipCondition{display:none}
+body.sanctuaryGuardianEvent #guardianSlipCondition{display:block;color:#ff9bcc;text-shadow:0 0 6px #ff4eaa99,0 0 14px #d9368966}
+body.sanctuaryGuardianEvent #lifeFill{background-color:#f46aaf !important;background-image:linear-gradient(90deg,#ce398b,#f677b8 55%,#ffd0e8)}
+body.sanctuaryGuardianEvent #lifeBar{border-color:#ffc0df}
+body.sanctuaryGuardianEvent.guardianSlipActive #lifeFill{background-color:#cf237b !important;background-image:linear-gradient(90deg,#960d5a,#df318b 55%,#ff78bc);animation:guardianSlipPulse .8s ease-in-out infinite alternate}
+body.sanctuaryGuardianEvent.guardianSlipActive #lifeBar{border-color:#ff79b9;box-shadow:0 0 12px #e7359470}
+@keyframes guardianSlipPulse{from{filter:brightness(.7);opacity:.78}to{filter:brightness(1.2);opacity:1}}
+@media(prefers-reduced-motion:reduce){body.sanctuaryGuardianEvent.guardianSlipActive #lifeFill{animation:none}}
+
+/* Local refraction on the missed lane, without moving hit detection. */
+#guardianLaneWarps{display:none;position:absolute;inset:0;z-index:90;pointer-events:none}
+body.sanctuaryGuardianEvent #guardianLaneWarps{display:flex}
+.guardianWarpDefs{position:absolute;pointer-events:none}
+.guardianLaneWarp{width:20%;height:100%;opacity:0;transition:opacity .18s ease;backdrop-filter:url(#guardianLaneRefraction);background:linear-gradient(110deg,#f58ac30a,transparent 45%,#ffb8db0d);box-shadow:inset 1px 0 #ffc5e41a,inset -1px 0 #ffc5e41a}
+body.guardianSlipActive .guardianLaneWarp.active{opacity:1;transition:opacity .07s ease}
+@media(prefers-reduced-motion:reduce){.guardianLaneWarp{backdrop-filter:blur(1px)}}
+
+/* F13's first encounter reserves the screen for the lanes and its upcoming sequence. */
+body.f13IntroMode:not(.boss6TrialMode):not(.f13HudRevealed):not(.resultProfileVisible) #songInfo,
+body.f13IntroMode:not(.boss6TrialMode):not(.f13HudRevealed):not(.resultProfileVisible) #judgeCounterPanel,
+body.f13IntroMode:not(.boss6TrialMode):not(.f13HudRevealed):not(.resultProfileVisible) #playProfileArea,
+body.f13IntroMode:not(.boss6TrialMode):not(.f13HudRevealed):not(.resultProfileVisible) #playSkillLine,
+body.f13IntroMode:not(.boss6TrialMode):not(.f13HudRevealed):not(.resultProfileVisible) #lifeText,
+body.f13IntroMode:not(.boss6TrialMode):not(.f13HudRevealed):not(.resultProfileVisible) #lifeBar,
+body.f13IntroMode:not(.boss6TrialMode):not(.f13HudRevealed):not(.resultProfileVisible) .lifeHealParticle,
+body.f13IntroMode:not(.boss6TrialMode):not(.f13HudRevealed):not(.resultProfileVisible) #pauseButton,
+body.f13IntroMode:not(.boss6TrialMode):not(.f13HudRevealed):not(.resultProfileVisible) #scoreArea{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+
+body.f13IntroMode #game::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  height: 58%;
+  pointer-events: none;
+  clip-path: inset(0);
+  opacity: calc(var(--f13-lane-glow, 0) * .88);
+  background: linear-gradient(
+    to top,
+    rgba(255, 83, 166, .72) 0%,
+    rgba(255, 83, 166, .52) 18%,
+    rgba(255, 83, 166, .3) 38%,
+    rgba(255, 83, 166, .14) 58%,
+    rgba(255, 83, 166, 0) 100%
+  );
+  -webkit-mask-image: radial-gradient(
+    ellipse 76% 78% at 50% -25%,
+    transparent 0 62%,
+    rgba(0, 0, 0, .12) 66%,
+    rgba(0, 0, 0, .42) 70%,
+    rgba(0, 0, 0, .78) 74%,
+    #000 79% 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 76% 78% at 50% -25%,
+    transparent 0 62%,
+    rgba(0, 0, 0, .12) 66%,
+    rgba(0, 0, 0, .42) 70%,
+    rgba(0, 0, 0, .78) 74%,
+    #000 79% 100%
+  );
+  animation: f13PinkLaneDrift 1.8s ease-in-out infinite alternate;
+}
+@keyframes f13PinkLaneDrift{0%{filter:brightness(.94)}50%{filter:brightness(1.04)}100%{filter:brightness(.98)}}
+
+#f13OrnamentRays{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
+
+body.f13IntroMode:not(.boss6TrialMode).f13HudRevealed:not(.resultProfileVisible) :is(#songInfo,#judgeCounterPanel,#playProfileArea,#playSkillLine,#lifeText,#lifeBar,#pauseButton,#scoreArea){animation:f13HudFadeIn .85s ease-out both}
+@keyframes f13HudFadeIn{from{opacity:0}to{opacity:1}}
+
+#f13OrnamentRays{transition:opacity .65s ease}
+body.resultProfileVisible #f13OrnamentRays{opacity:0}
+
+#f13LaneInk{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:hidden}
+
+body.f13BackgroundShake #boss3TempoWarp{
+  opacity:1;
+  background-image:var(--f13-shake-background);
+  filter:none;
+  will-change:transform;
+}
+body.f13BackgroundShake #boss3TempoWarp::before,
+body.f13BackgroundShake #boss3TempoWarp::after{display:none}
+
+#boss6Background2Wipe{position:fixed;inset:0;z-index:0;pointer-events:none;background:center / cover no-repeat url("songs/boss6/background2.png");will-change:clip-path;contain:strict;transform:translateZ(0)}
+
+.boss6EchoNote{pointer-events:none}
+
+/* The 76th-measure DUAL carries away the back edge of the lane artwork. */
+body.boss6LaneCut #game{background:transparent!important}
+body.boss6LaneCut #game>.lane{background:transparent!important;border-color:transparent!important}
+body.boss6LaneCut #guardianLaneWarps{visibility:hidden}
+#boss6LaneSurface{position:absolute;inset:0;z-index:0;display:grid;grid-template-columns:repeat(5,1fr);pointer-events:none;overflow:hidden;contain:strict;will-change:clip-path,opacity}
+#boss6LaneSurface{background:#000}
+#boss6LaneSurface>span{background:#07080a;border-left:1px solid transparent;border-right:1px solid transparent;box-sizing:border-box}
+#boss6LaneSurface>span:nth-child(3){background:#07080a}
+
+.titleFractureBadgeMark.titleEclipseBadgeMark { background: #bda3e3; }
+
+#boss6EyeMotion{position:fixed;z-index:0;pointer-events:none;display:none;contain:strict}
+
+body.boss6BlackLanes #game{background-color:#000}
+body.boss6BlackLanes #game>.lane{background:#07080a;border-color:transparent;box-shadow:none}
+#boss6ReadabilityDim{position:fixed;left:50%;top:0;z-index:0;pointer-events:none;overflow:visible;transform:translate(-50%,-50%) scale(0)}
+
+.boss6ReturningLane{position:absolute;top:0;width:20%;height:100%;background:#07080a;border-left:1px solid #f04455;border-right:1px solid #f04455;border-top:0;border-bottom:0;box-sizing:border-box;box-shadow:0 0 7px #e3223c44;z-index:0;pointer-events:none;transform-origin:50% 100%;will-change:transform,opacity}
+
+body.boss6RedLanes #game>.lane{border-left-color:#d82c3f;border-right-color:#d82c3f}
+
+body.boss6RedLanes #game>.lane::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;opacity:var(--boss6-edge-glow,0);background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2240%22%20height%3D%22160%22%20viewBox%3D%220%200%2040%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%23ff294f%22%20stop-opacity%3D%22.85%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23bf0029%22%20stop-opacity%3D%22.08%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%3E%3Cpath%20d%3D%22M0%200L26.93%200L29.43%204L31.66%208L33.43%2012L34.57%2016L34.99%2020L34.65%2024L33.58%2028L31.89%2032L29.73%2036L27.29%2040L24.80%2044L22.47%2048L20.50%2052L19.06%2056L18.26%2060L18.13%2064L18.66%2068L19.76%2072L21.29%2076L23.07%2080L24.90%2084L26.57%2088L27.90%2092L28.75%2096L29.01%20100L28.67%20104L27.74%20108L26.34%20112L24.59%20116L22.71%20120L20.87%20124L19.30%20128L18.17%20132L17.62%20136L17.74%20140L18.56%20144L20.02%20148L22.01%20152L24.39%20156L26.93%20160L0%20160Z%22%20fill%3D%22%23c60025%22%20opacity%3D%22.15%22%2F%3E%3Cpath%20d%3D%22M0%200L16.29%200L18.06%204L19.64%208L20.89%2012L21.70%2016L21.99%2020L21.75%2024L20.99%2028L19.79%2032L18.26%2036L16.53%2040L14.76%2044L13.12%2048L11.73%2052L10.72%2056L10.17%2060L10.10%2064L10.50%2068L11.31%2072L12.42%2076L13.71%2080L15.03%2084L16.24%2088L17.20%2092L17.81%2096L18.01%20100L17.76%20104L17.10%20108L16.09%20112L14.83%20116L13.47%20120L12.15%20124L11.00%20128L10.18%20132L9.76%20136L9.83%20140L10.39%20144L11.41%20148L12.81%20152L14.49%20156L16.29%20160L0%20160Z%22%20fill%3D%22url(%23g)%22%2F%3E%3Cpath%20d%3D%22M0%200L7.64%200L8.62%204L9.49%208L10.19%2012L10.63%2016L10.80%2020L10.66%2024L10.24%2028L9.57%2032L8.72%2036L7.76%2040L6.79%2044L5.88%2048L5.12%2052L4.58%2056L4.29%2060L4.27%2064L4.51%2068L4.98%2072L5.62%2076L6.36%2080L7.11%2084L7.80%2088L8.34%2092L8.69%2096L8.80%20100L8.67%20104L8.29%20108L7.72%20112L7.01%20116L6.24%20120L5.48%20124L4.83%20128L4.35%20132L4.10%20136L4.11%20140L4.41%20144L4.96%20148L5.73%20152L6.65%20156L7.64%20160L0%20160Z%22%20fill%3D%22%23ff244b%22%20opacity%3D%22.55%22%2F%3E%3Cpath%20d%3D%22M0%200V160%22%20stroke%3D%22%23ff9ba6%22%20stroke-width%3D%222%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2240%22%20height%3D%22160%22%20viewBox%3D%220%200%2040%20160%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%3E%3Cstop%20stop-color%3D%22%23ff294f%22%20stop-opacity%3D%22.85%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23bf0029%22%20stop-opacity%3D%22.08%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%20transform%3D%22translate(40%200)%20scale(-1%201)%22%3E%3Cpath%20d%3D%22M0%200L26.93%200L29.43%204L31.66%208L33.43%2012L34.57%2016L34.99%2020L34.65%2024L33.58%2028L31.89%2032L29.73%2036L27.29%2040L24.80%2044L22.47%2048L20.50%2052L19.06%2056L18.26%2060L18.13%2064L18.66%2068L19.76%2072L21.29%2076L23.07%2080L24.90%2084L26.57%2088L27.90%2092L28.75%2096L29.01%20100L28.67%20104L27.74%20108L26.34%20112L24.59%20116L22.71%20120L20.87%20124L19.30%20128L18.17%20132L17.62%20136L17.74%20140L18.56%20144L20.02%20148L22.01%20152L24.39%20156L26.93%20160L0%20160Z%22%20fill%3D%22%23c60025%22%20opacity%3D%22.15%22%2F%3E%3Cpath%20d%3D%22M0%200L16.29%200L18.06%204L19.64%208L20.89%2012L21.70%2016L21.99%2020L21.75%2024L20.99%2028L19.79%2032L18.26%2036L16.53%2040L14.76%2044L13.12%2048L11.73%2052L10.72%2056L10.17%2060L10.10%2064L10.50%2068L11.31%2072L12.42%2076L13.71%2080L15.03%2084L16.24%2088L17.20%2092L17.81%2096L18.01%20100L17.76%20104L17.10%20108L16.09%20112L14.83%20116L13.47%20120L12.15%20124L11.00%20128L10.18%20132L9.76%20136L9.83%20140L10.39%20144L11.41%20148L12.81%20152L14.49%20156L16.29%20160L0%20160Z%22%20fill%3D%22url(%23g)%22%2F%3E%3Cpath%20d%3D%22M0%200L7.64%200L8.62%204L9.49%208L10.19%2012L10.63%2016L10.80%2020L10.66%2024L10.24%2028L9.57%2032L8.72%2036L7.76%2040L6.79%2044L5.88%2048L5.12%2052L4.58%2056L4.29%2060L4.27%2064L4.51%2068L4.98%2072L5.62%2076L6.36%2080L7.11%2084L7.80%2088L8.34%2092L8.69%2096L8.80%20100L8.67%20104L8.29%20108L7.72%20112L7.01%20116L6.24%20120L5.48%20124L4.83%20128L4.35%20132L4.10%20136L4.11%20140L4.41%20144L4.96%20148L5.73%20152L6.65%20156L7.64%20160L0%20160Z%22%20fill%3D%22%23ff244b%22%20opacity%3D%22.55%22%2F%3E%3Cpath%20d%3D%22M0%200V160%22%20stroke%3D%22%23ff9ba6%22%20stroke-width%3D%222%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-size:40px 160px;background-repeat:repeat-y;background-position:left var(--boss6-edge-wave-shift,0px),right calc(0px - var(--boss6-edge-wave-shift,0px))}
+
+#boss6Background3Wipe{position:fixed;inset:0;z-index:0;pointer-events:none;background:center / cover no-repeat url("songs/boss6/background3.png");will-change:clip-path;contain:strict;transform:translateZ(0)}
+#boss6HeldFlash{position:fixed;inset:0;z-index:12000;pointer-events:none;background:#fff;opacity:0}
+
+body.boss6WavyEdges #game>.lane{border-left-color:rgba(216,44,63,var(--boss6-edge-base,0));border-right-color:rgba(216,44,63,var(--boss6-edge-base,0))}
+
+#boss6BrokenScore{--noesis-note-glow:#ff1744ee;--noesis-note-color:#ffd6de;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:linear-gradient(90deg,#080008cc, #14000c88 24%,transparent 36% 64%,#14000c88 76%,#080008cc)}
+#boss6BrokenScore[hidden]{display:none}
+.boss6-score-world{position:absolute;fill:none;stroke:#ffd0dc;stroke-width:1.6}
+.boss6-score-ring{opacity:.92}
+.score-staff-under{stroke:#120009;stroke-width:4.5;opacity:.8}
+.score-staff{stroke:#ffd0dc;stroke-width:1.5;opacity:.62}
+.score-bar{stroke:#ffafc5;stroke-width:2}
+.score-note-head{fill:#ffe1eb;stroke:#9e193e;stroke-width:1}
+.score-note-stem{fill:none;stroke:#ffc2d5;stroke-width:2}
+.boss6-score-fracture{fill:none;stroke:#fff0f5;stroke-width:2.4;stroke-linecap:round;opacity:.12}
+.boss6-score-side{position:absolute;top:0;bottom:0;width:max(0px,calc((100vw - 500px)/2));overflow:hidden}
+.boss6-score-side.left{left:0}.boss6-score-side.right{right:0}
+.boss6-score-side>svg{position:absolute;inset:0;width:100%;height:100%;fill:none}
+.score-side-staff{stroke:#ffc1d0;stroke-width:1.6;opacity:.55}
+.score-side-tear{stroke:#ff849f;stroke-width:2;opacity:.9}
+.boss6-score-falling-note{opacity:0}
+.boss6-score-falling-note .score-note-head{fill:var(--noesis-note-color)}
+@media(max-width:600px){.boss6-score-side{display:none}}
+
+/* Bright red notation, with a pale core and the same soft bloom as Noesis. */
+#boss6BrokenScore .boss6-score-particles{overflow:visible;filter:drop-shadow(0 0 2px #ffb6c9) drop-shadow(0 0 5px var(--noesis-note-glow))}
+#boss6BrokenScore .boss6-score-falling-note .score-note-head{fill:#fff0f3;stroke:#fff0f3;stroke-width:1.3}
+#boss6BrokenScore .boss6-score-falling-note .score-note-stem{stroke:#fff0f3;stroke-width:1.3}
+
+#boss6FinalInk{position:fixed;inset:0;width:100vw;height:100vh;z-index:10000;pointer-events:none;transform-origin:50% 0;will-change:transform;overflow:visible}
+body.boss6FinalInkActive #result{z-index:10001!important}
+
+
+#boss6BackgroundAccent{position:fixed;inset:-8px;z-index:0;pointer-events:none;background:center/cover no-repeat;will-change:transform}
+#boss6BackgroundAccent.boss6-background-color{filter:hue-rotate(-24deg) contrast(1.12) saturate(1.35);will-change:opacity}
+
+#boss6LowerRedGlow{position:fixed;left:0;right:0;bottom:0;height:58vh;z-index:4;pointer-events:none;opacity:0;will-change:opacity;overflow:hidden}
+#boss6LowerRedGlow::before{content:"";position:absolute;left:0;right:0;bottom:0;height:100%;z-index:4;pointer-events:none;background:linear-gradient(to top,rgba(255,66,176,.67) 0%,rgba(248,57,169,.47) 22%,rgba(239,48,160,.28) 45%,rgba(226,43,150,.12) 68%,transparent 100%);-webkit-mask-image:radial-gradient(ellipse 88% 84% at 50% var(--boss6-arc-center,-25%),transparent 0 62%,rgba(0,0,0,.12) 66%,rgba(0,0,0,.42) 70%,rgba(0,0,0,.78) 74%,#000 79% 100%);mask-image:radial-gradient(ellipse 88% 84% at 50% var(--boss6-arc-center,-25%),transparent 0 62%,rgba(0,0,0,.12) 66%,rgba(0,0,0,.42) 70%,rgba(0,0,0,.78) 74%,#000 79% 100%)}
+
+.boss6-lower-particle{position:absolute;z-index:5;bottom:-5px;border-radius:50%;background:#ffe0f2;box-shadow:0 0 5px #ff8fce;pointer-events:none;will-change:transform,opacity}
+
+#guardianOverdrive{position:fixed;inset:0;z-index:0;background:#020305;overflow:hidden;pointer-events:none;opacity:0}
+.guardian-overdrive-machine{position:absolute;inset:0;background:center/cover no-repeat;filter:brightness(.21) grayscale(.7) sepia(.6) saturate(2.2) hue-rotate(310deg)}
+.guardian-overdrive-lights{position:absolute;inset:0;background:radial-gradient(ellipse at 14% 30%,#f51c4377,transparent 25%),radial-gradient(ellipse at 86% 30%,#f51c4377,transparent 25%),linear-gradient(transparent 70%,#a5001b33);transform-origin:50% 30%;will-change:opacity,transform}
+.guardian-overdrive-rail{position:absolute;top:48%;height:2px;width:calc((100vw - 500px)/2 + 10px);background:#ff3155;box-shadow:0 0 5px #ed153c77;transform-origin:50% 50%;opacity:0}
+.guardian-overdrive-rail.left{left:0;transform-origin:left center}.guardian-overdrive-rail.right{right:0;transform-origin:right center}
+.guardian-capture-ray{position:absolute;left:0;top:0;width:27px;height:1px;background:linear-gradient(90deg,transparent,#ef5471);transform-origin:100% 50%;opacity:0;will-change:transform,opacity}
+
+
+#resultAchievementStartMarker{left:var(--combo-interval-start)}
+#resultAchievementGauge[hidden]{display:none}
+
+
+
+
+/* Trial fault: only the chart surface is split; HUD is untouched. */
+.trial-fault-upper{position:absolute;top:0;width:500px;overflow:hidden;z-index:2;pointer-events:none;will-change:transform}
+.trial-fault-art,.trial-fault-notes{position:absolute;inset:0}
+.trial-fault-art{display:flex}.trial-fault-art>i{display:block;width:100px;box-sizing:border-box;height:100%}
+.trial-fault-crack{position:absolute;left:-52px;width:604px;height:14px;z-index:4;pointer-events:none}
+.trial-fault-crack svg{display:block;width:100%;height:100%;overflow:visible}
+.trial-fault-crack path{fill:none;stroke:#ff3b55;stroke-width:1.7;stroke-linejoin:bevel}
+
+.trial-fault-crack .fault-glow-outer{stroke:#380009;stroke-width:16;opacity:.65}
+.trial-fault-crack .fault-glow-inner{stroke:#ab102e;stroke-width:6;opacity:.4}
+.trial-fault-crack .fault-core{stroke:#e63b51;stroke-width:1.4;opacity:.85}
+.trial-fault-mote{position:absolute;top:7px;display:block;background:#e24d63;border-radius:50%;box-shadow:0 0 4px #a71735;opacity:0;pointer-events:none;will-change:transform,opacity}
+
+
+/* The crack traces across first, then tears and sheds a few fragments. */
+.trial-fault-crack svg{clip-path:inset(-40px calc(100% - var(--fault-reveal,100%)) -40px 0)}
+.trial-fault-crack .fault-glow-outer{opacity:calc(.65 * var(--fault-glow,1))}
+.trial-fault-crack .fault-glow-inner{opacity:calc(.4 * var(--fault-glow,1));stroke-width:calc(6px * var(--fault-flare,1))}
+.trial-fault-crack .fault-core{stroke-width:calc(1px + .4px * var(--fault-glow,1))}
+.trial-fault-shard{position:absolute;top:5px;width:5px;height:3px;background:#50101d;border-top:1px solid #d13a50;clip-path:polygon(0 0,100% 25%,65% 100%,15% 70%);opacity:0;pointer-events:none;will-change:transform,opacity}

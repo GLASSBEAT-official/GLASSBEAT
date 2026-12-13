@@ -1,6 +1,6 @@
 @bpm,160
 @timesig,4
-@offset,785
+@offset,793
 
 2,0/1,0
 2,0/1,1

@@ -1,6 +1,6 @@
 @bpm,200
 @timesig,4
-@offset,15
+@offset,30
 
 2,0/1,4,long,6,0/1
 2,0/1,3

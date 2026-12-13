@@ -1,0 +1,234 @@
+.diffBtn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: none;
+  background: transparent !important;
+  cursor: pointer;
+  outline: none !important;
+  box-shadow: none !important;
+  transform-origin: left center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.diffBtn::after {
+  content: '';
+  position: absolute;
+  bottom: 33px;
+  right: calc(100% - 110.7px - 1px);
+  width: 34.2px;
+  height: 1px;
+  background: currentColor;
+  transform-origin: right center;
+  transform: rotate(-66deg);
+  pointer-events: none;
+  transition: transform 0.18s ease, right 0.18s ease;
+}
+
+.diffBtn.selected::after {
+  right: calc(100% - 115.5px - 1px); /* ← 拡大分ずらす */
+  width: calc(34.2px * 1.08); /* ← 1.08倍に拡大 */
+  bottom: 34px;
+  transform: rotate(-66deg);
+  filter: brightness(1.4);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.6), 0 0 20px currentColor;
+}
+
+.diffBtn:hover,
+.diffBtn:focus,
+.diffBtn:focus-visible,
+.diffBtn:active,
+.diffBtn.selected {
+  background: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.diffFrame {
+  position: relative;
+  width: 112px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  background: rgba(5, 10, 18, 0.78);
+  border: 1px solid currentColor;
+  clip-path: polygon(
+    0% 0%,
+    100% 0%,
+    calc(100% - 14px) 100%,
+    0% 100%
+  );
+  transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+}
+
+.diffBar {
+  width: 6px;
+  height: 100%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.diffName {
+  flex: 0;
+  margin: 0 6px;
+  text-align: center;
+  font-family: "Orbitron", "M PLUS 1", sans-serif;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+  color: currentColor;
+  transition: filter 0.18s ease;
+}
+
+.diffLevel {
+  min-width: 42px;
+  font-family: "Orbitron", "M PLUS 1", sans-serif;
+  font-size: 35px;
+  font-weight: bold;
+  line-height: 1;
+  color: currentColor;
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+/* 難易度カラー */
+.diffBtn.diff-basic  { color: cyan; }
+.diffBtn.diff-expert { color: #ff4444; }
+.diffBtn.diff-scrapped { color: #777777; }
+.diffBtn.diff-scrapped .diffFrame {
+  background: rgba(22, 22, 22, 0.92);
+  border-color: #777777;
+}
+.diffBtn.diff-scrapped .diffBar { background: #777777; }
+.diffBtn.diff-scrapped.selected,
+.diffBtn.diff-scrapped.selected * {
+  color: #aaaaaa !important;
+  -webkit-text-fill-color: #aaaaaa !important;
+}
+.diffBtn.scrappedRevealOut {
+  pointer-events: none;
+  animation: scrappedDifficultyFadeOut 280ms ease-in forwards;
+}
+.diffBtn.scrappedRevealIn {
+  animation: scrappedDifficultyFadeIn 340ms ease-out both;
+}
+@keyframes scrappedDifficultyFadeOut {
+  from { opacity: 1; filter: grayscale(0); transform: scale(1); }
+  to { opacity: 0; filter: grayscale(1) blur(2px); transform: scale(0.97); }
+}
+@keyframes scrappedDifficultyFadeIn {
+  from { opacity: 0; filter: blur(2px); transform: scale(0.97); }
+  to { opacity: 1; filter: blur(0); transform: scale(1); }
+}
+.diffBtn.diff-fracture { color: #ffb7c5; }
+.diffBtn.diff-fracture::after { background: linear-gradient(90deg, #ffabc9 0%, #ffc1d7 64%, #bfeaff 100%); }
+.diffBtn.diff-fracture .diffFrame { border-color: #e8c9df; }
+.diffBtn.diff-fracture .diffBar { background: linear-gradient(90deg, #ffabc9 0%, #ffc1d7 64%, #bfeaff 100%); }
+.diffBtn.diff-fracture .diffName,
+.diffBtn.diff-fracture .diffLevel {
+  color: transparent;
+  background: linear-gradient(90deg, #ffabc9 0%, #ffc1d7 64%, #bfeaff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.diffBtn .diffFrame,
+.diffBtn .diffName,
+.diffBtn .diffLevel {
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    filter 0.18s ease;
+}
+
+.diffBtn.diff-basic.selected,
+.diffBtn.diff-basic.selected * {
+  color: cyan !important;
+  -webkit-text-fill-color: cyan !important;
+}
+
+.diffBtn.diff-expert.selected,
+.diffBtn.diff-expert.selected * {
+  color: #ff4444 !important;
+  -webkit-text-fill-color: #ff4444 !important;
+}
+
+.diffBtn.diff-fracture.selected,
+.diffBtn.diff-fracture.selected * {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+.diffBtn.diff-fracture.selected .diffName,
+.diffBtn.diff-fracture.selected .diffLevel {
+  background: linear-gradient(90deg, #ffe0ea 0%, #ffd4e3 64%, #dff5ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.diffBtn.diff-basic .diffLevel {
+  color: cyan;
+}
+
+.diffBtn.diff-expert .diffLevel {
+  color: #ff4444;
+}
+
+.diffBtn.diff-fracture .diffLevel {
+  color: transparent;
+}
+
+.diffBtn.challengeLocked,
+.diffBtn.challengeLocked:hover,
+.diffBtn.challengeLocked:focus {
+  opacity: .62;
+  filter: grayscale(.3) brightness(.82);
+  cursor: pointer;
+}
+
+.diffBtn.selected .diffFrame {
+  transform: scale(1.08);
+  background: rgba(255, 255, 255, 0.15); /* ← 白っぽい背景に変更 */
+  filter: brightness(1.4);               /* ← 色を明るくする */
+  box-shadow:
+    0 0 10px rgba(255, 255, 255, 0.6),
+    0 0 20px currentColor;
+}
+
+.diffBtn.selected .diffLevel {
+  transform: scale(1.08);
+  filter: brightness(1.6); 
+}
+
+.diffBtn.selected .diffName {
+  filter: brightness(1.8); 
+}
+
+.diffBtn.diff-fracture.selected .diffFrame {
+  border-color: #f5d8e8;
+  background: linear-gradient(90deg, rgba(255, 171, 201, 0.3) 0%, rgba(255, 193, 215, 0.24) 68%, rgba(191, 234, 255, 0.18) 100%);
+  filter: brightness(1.12);
+}
+
+.diffBtn.diff-fracture.selected .diffName,
+.diffBtn.diff-fracture.selected .diffLevel {
+  filter: brightness(1.08);
+}
+
+.diffBtn.selected,
+.diffBtn.selected:hover,
+.diffBtn.selected:focus,
+.diffBtn.selected:active {
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+
+.diff-eclipse{color:#BDA3E3;border-color:#BDA3E3;-webkit-text-fill-color:#BDA3E3}
+.diffBtn.diff-eclipse::after,.diffBtn.diff-eclipse .diffBar{background:linear-gradient(90deg, #F1E7FF 0%, #BDA3E3 55%, #8065AC 100%)}
+.diffBtn.diff-eclipse .diffFrame{border-color:#BDA3E3}
+.diffBtn.diff-eclipse.selected .diffFrame{border-color:#F1E7FF;background:linear-gradient(90deg,#BDA3E333,#8065AC22);box-shadow:0 0 12px #BDA3E355}
+.diffBtn.diff-eclipse .diffName,.diffBtn.diff-eclipse .diffLevel,.diffBtn.diff-eclipse.selected .diffName,.diffBtn.diff-eclipse.selected .diffLevel{color:transparent;background:linear-gradient(90deg, #F1E7FF 0%, #BDA3E3 55%, #8065AC 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 0 9px #BDA3E333}

@@ -1,0 +1,6 @@
+{
+  "title": "Rebirth of the MYTH",
+  "artist": "s-don",
+   "background":"background.png",
+  "charts":[{"difficulty": "BASIC","level": 8.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 11.0, "file": "expert.txt" }]
+}

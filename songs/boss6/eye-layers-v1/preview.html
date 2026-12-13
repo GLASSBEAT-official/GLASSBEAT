@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>boss6 目の素材・試作確認</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080708;color:#ddd;font:14px/1.6 sans-serif}header{padding:16px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}h1{margin:0;font-size:17px}button{background:#211116;color:#eee;border:1px solid #833341;padding:7px 16px;cursor:pointer}label{cursor:pointer}.stage{position:relative;width:min(100%,1672px);aspect-ratio:1672/941;margin:auto;overflow:hidden;background:#000}.layer,.eye-window{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.eye-window{overflow:hidden}.eye-window img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;will-change:transform}.original,.frame{display:none}.stage.compare .original{display:block}.stage.compare .composite{visibility:hidden}.stage.with-frame .frame{display:block}footer{padding:12px 24px;color:#aaa}.defs{position:absolute;width:0;height:0}
+</style>
+<header><h1>boss6：三つの目の素材プレビュー</h1><button id="motion">視線を動かす</button><label><input id="compare" type="checkbox">元画像を表示</label><label><input id="frame" type="checkbox">輪郭素材を重ねる</label></header>
+<svg class="defs" aria-hidden="true"><defs>
+<clipPath id="upperMask" clipPathUnits="objectBoundingBox"><path d="M.36 .376 C.42 .37 .435 .291 .5 .291 C.565 .291 .58 .37 .64 .376 C.58 .385 .565 .45 .5 .45 C.435 .45 .42 .385 .36 .376Z"/></clipPath>
+<clipPath id="leftMask" clipPathUnits="objectBoundingBox"><path d="M.3 .477 C.35 .47 .365 .447 .406 .447 C.44 .447 .46 .51 .48 .537 C.45 .53 .43 .559 .406 .559 C.37 .559 .35 .49 .3 .477Z"/></clipPath>
+<clipPath id="rightMask" clipPathUnits="objectBoundingBox"><path d="M.52 .537 C.55 .505 .56 .447 .594 .447 C.63 .447 .65 .477 .7 .477 C.65 .49 .63 .559 .594 .559 C.57 .559 .55 .53 .52 .537Z"/></clipPath>
+</defs></svg>
+<main class="stage" id="stage">
+<img class="layer composite" src="background-base.png" alt="瞳を除いた背景">
+<div class="eye-window composite" style="clip-path:url(#upperMask)"><img id="upper" src="iris-upper.png" alt=""></div>
+<div class="eye-window composite" style="clip-path:url(#leftMask)"><img id="left" src="iris-lower-left.png" alt=""></div>
+<div class="eye-window composite" style="clip-path:url(#rightMask)"><img id="right" src="iris-lower-right.png" alt=""></div>
+<img class="layer frame composite" src="foreground-frame-v2.png" alt="">
+<img class="layer original" src="../background2.png" alt="元のbackground2">
+</main><footer>試作素材です。目の位置と輪郭は生成による差異があり、動きは確認用です。ゲームと同じ動きは motion-preview.html で確認できます。</footer>
+<script>
+const stage=document.getElementById('stage'),button=document.getElementById('motion');
+const eyes=[{node:document.getElementById('upper'),cx:836,cy:370.5,dx:1,dy:-20.5,scale:.95,phase:1.1},{node:document.getElementById('left'),cx:662,cy:474,dx:19,dy:1,scale:.9,phase:0},{node:document.getElementById('right'),cx:988,cy:476.5,dx:7,dy:-1.5,scale:.95,phase:.3}];
+let moving=false,frameId=null,start=0;
+function paint(t=0){for(const eye of eyes){const x=eye.dx+(moving?Math.sin(t*.00065-eye.phase)*(eye===eyes[0]?13:8):0),y=eye.dy+(moving?Math.sin(t*.00041-eye.phase)*3:0);eye.node.style.transformOrigin=(eye.cx/1672*100)+'% '+(eye.cy/941*100)+'%';eye.node.style.transform='translate('+(x/1672*100)+'%,'+(y/941*100)+'%) scale('+eye.scale+')';}}
+function animate(now){paint(now-start);if(moving)frameId=requestAnimationFrame(animate);}
+button.onclick=()=>{moving=!moving;button.textContent=moving?'動きを止める':'視線を動かす';if(moving){start=performance.now();frameId=requestAnimationFrame(animate);}else{cancelAnimationFrame(frameId);paint();}};
+document.getElementById('compare').onchange=e=>stage.classList.toggle('compare',e.target.checked);document.getElementById('frame').onchange=e=>stage.classList.toggle('with-frame',e.target.checked);paint();
+</script></html>

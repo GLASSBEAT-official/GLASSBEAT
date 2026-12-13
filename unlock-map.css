@@ -1152,3 +1152,8 @@ body.mapWithoutCompletionRewards #mapNextReward { display: none; }
   #mapPieceDetail .mapPanelDivider { margin-block: 9px; }
   #selectedPieceReward { margin-block: 8px 10px; }
 }
+
+/* After boss5 is cleared, keep the painting still and unlit. */
+#mapBoard.map04GateActive.map04GateCleared{box-shadow:none}
+#mapBoard.map04GateActive.map04GateCleared::before,#mapBoard.map04GateActive.map04GateCleared::after{animation:none;box-shadow:none;background:none;border-color:transparent}
+#mapBoard.map04GateCleared .map04GateEffect{display:none}

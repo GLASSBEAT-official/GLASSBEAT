@@ -51,7 +51,9 @@ function applyTitleBackground() {
   const clearedDemo = saveData.storyFlags?.demoEndingSeen === true;
   const chapter3CreditsSeen = saveData.storyFlags?.chapter3CreditsSeen === true;
 
-  const bg = chapter3CreditsSeen
+  const bg = saveData.storyFlags?.chapter6EndingSeen === true
+    ? "assets/title/fermatabg.png"
+    : chapter3CreditsSeen
     ? "assets/title/title_bg_3.png"
     : clearedDemo
       ? "assets/title/title_bg_after_demo.jpg"
@@ -170,6 +172,7 @@ function runChaosAwakensSequence() {
 
   const fade = document.getElementById("titleFadeOverlay");
   const text = document.getElementById("chaosAwakensText");
+  if(text){text.textContent="CHAOS AWAKENS";text.hidden=false;text.setAttribute("aria-hidden","false");}
   fade.classList.remove("fadeIn", "fadeOut");
 
   setTimeout(() => {
@@ -182,6 +185,7 @@ function runChaosAwakensSequence() {
   setTimeout(() => text?.classList.add("leaving"), 4200);
   setTimeout(() => {
     text?.classList.remove("visible", "leaving");
+    if(text){text.hidden=true;text.textContent="";text.setAttribute("aria-hidden","true");}
     document.body.classList.remove("chaosAwakensIntro");
     chaosAwakensRunning = false;
     requestAnimationFrame(() => fade.classList.add("fadeIn"));
@@ -328,7 +332,7 @@ document.querySelectorAll(".boss3DifficultyDiamond").forEach(button => {
     if (!skipSong19) {
       await playChallengeStartSoundToEnd();
     }
-    location.href = destination;
+    globalThis.ChartAccess?.issue(destination);location.href = destination;
   });
 });
 
@@ -419,6 +423,16 @@ creditOverlay.addEventListener("click", () => {
   creditPopup.classList.add("hidden");
 });
 
+function resetSanctuaryProgress() {
+  // Include future sanctuary checkpoints and temporary return markers, not just today's keys.
+  for (const storage of [localStorage, sessionStorage]) {
+    const keys=Array.from({length:storage.length},(_,index)=>storage.key(index));
+    for(const key of keys){
+      if(key?.startsWith('glassbeatSanctuary')||key?.startsWith('glassbeatBoss6')||key==='glassbeatLabDialogueDebugBackupV1')storage.removeItem(key);
+    }
+  }
+}
+
 resetButton.addEventListener("click", () => {
   if (confirm("本当にすべてのデータをリセットしますか？この操作は取り消せません。")) {
 
@@ -428,6 +442,7 @@ resetButton.addEventListener("click", () => {
       }
     };
 
+    resetSanctuaryProgress();
     localStorage.setItem("rhythmGame", JSON.stringify(initialData));
     location.reload();
   }

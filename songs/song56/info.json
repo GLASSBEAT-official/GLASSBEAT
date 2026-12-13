@@ -1,0 +1,14 @@
+{
+  "title": "Aleph-0",
+  "artist": "LeaF & Optie",
+   "background":"background.png",
+   "shardUnlockCost": 200,
+  "charts":[{"difficulty": "BASIC","level": 8.6,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 12.3, "file": "expert.txt" }],
+    "achievementTitles": [
+  {
+    "id": "song56achieve",
+    "name": "ℵ-0",
+    "difficulty": ["BASIC", "EXPERT"],
+    "condition": "fc"
+  }]
+}

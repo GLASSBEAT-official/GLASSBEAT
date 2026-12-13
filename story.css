@@ -49,7 +49,7 @@ body {
   margin: 0;
   min-height: 100vh;
   background-color: black;
-  background-image:url("assets/bg/story_bg.jpg");
+  background-image:url("assets/bg/story_chapter1.jpg");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -147,6 +147,37 @@ body.readingMode #storyPage {
   display: flex;
   flex-direction: column;
   gap: 34px;
+}
+
+.episodeBranchColumn {
+  width: 228px;
+  align-items: center;
+}
+
+.episodeColumn.episodeBranchColumn::before {
+  left: 114px;
+  top: 24px;
+  bottom: 106px;
+}
+
+.episodeBranch {
+  position: relative;
+  display: flex;
+  gap: 42px;
+}
+
+.episodeBranchLines {
+  position: absolute;
+  left: 0;
+  top: -58px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.episodeBranchLines line {
+  stroke: rgba(160, 210, 230, 0.28);
+  stroke-width: 1;
 }
 
 .episodeColumn::before {
@@ -469,7 +500,8 @@ body.map04GateStoryEntry #readingBackButton {
   -webkit-user-select: none;
 }
 
-#readingSkipButton {
+#readingSkipButton,
+#storyLogSkipButton {
   position: fixed;
   top: 24px;
   right: 28px;
@@ -488,7 +520,8 @@ body.map04GateStoryEntry #readingBackButton {
   transition: opacity 0.2s ease;
 }
 
-#readingSkipButton:disabled {
+#readingSkipButton:disabled,
+#storyLogSkipButton:disabled {
   opacity: 0;
   pointer-events: none;
 }
@@ -2110,3 +2143,53 @@ body.readingMode #researchRecordsButton {
   #researchRecordsContent { grid-template-columns: 210px 1fr; }
   #researchRecordViewer { padding: 30px 26px 42px; }
 }
+
+.sanctuaryStoryEntry #storyPage,.sanctuaryStoryEntry #backButton{display:none!important}
+.sanctuaryStoryEntry{user-select:none;-webkit-user-select:none}
+
+.sanctuaryStoryEntry #storyBackground{display:none!important}
+.sanctuaryStoryEntry #readingOverlay{background:transparent}
+
+html.sanctuaryStoryDocument,body.sanctuaryStoryEntry{background:transparent!important}
+.sanctuaryStoryEntry #storyIntroFade,.sanctuaryStoryEntry #assetLoadingScreen{display:none!important}
+
+#storyLogBackdrop{position:fixed;inset:0;z-index:106;background:#080e14 center/cover no-repeat;opacity:0;pointer-events:none;transition:opacity .3s ease}#storyLogBackdrop.visible{opacity:1}.story-log-active #storyText,.story-log-active #readingPrevButton{visibility:hidden}@media(prefers-reduced-motion:reduce){#storyLogBackdrop{transition:none}}
+
+/* Crossfade new illustrations over the retained log image. */
+#storyIntroImage{z-index:107}
+.story-log-active #roomDialogue.narration-dialogue .room-dialogue-content{padding-inline:33px}
+.story-log-active #roomDialogue.narration-dialogue #roomDialogueText{padding-inline-start:6px}
+
+#storyIntroImage{transition:opacity .9s cubic-bezier(.22,.61,.36,1)}
+@media(prefers-reduced-motion:reduce){#storyIntroImage{transition:none}}
+
+#readingOverlay{transition:background-color .8s ease}
+body.story-scene-black #readingOverlay{background:#000}
+body.story-scene-darkening #storyText{opacity:0;transition:opacity .8s ease}
+body.story-scene-black #storyIntroImage,body.story-scene-black #storyLogBackdrop{opacity:0}
+
+html.boss6EndingStory,html.boss6EndingStory body{background:#000!important}
+html.boss6EndingStory #storyBackground{display:none!important}
+#finalChapterTeaser{position:fixed;inset:0;z-index:200000;background:#000;display:grid;place-items:center;pointer-events:auto;opacity:0;transition:opacity 1s ease}
+#finalChapterTeaser.visible{opacity:1}
+#finalChapterTeaser p{margin:0;padding:0 7vw;color:#eee6f4;text-align:center;font-family:'Orbitron','M PLUS 1',sans-serif;font-size:clamp(16px,2vw,29px);letter-spacing:.08em;line-height:1.8;opacity:0;transition:opacity 1.2s ease}
+#finalChapterTeaser p.visible{opacity:1}
+
+#secretRecordsButton{position:fixed;top:18px;right:28px;z-index:24;width:142px;height:142px;padding:0;border:0;background:transparent;cursor:pointer;transition:opacity 220ms ease,transform 220ms ease}
+#secretRecordsButton.hidden,body.readingMode #secretRecordsButton{opacity:0;pointer-events:none;transform:translateY(-8px)}
+#secretRecordsButton img{display:block;width:100%;height:100%;object-fit:contain;filter:hue-rotate(170deg) saturate(.7) brightness(.9)}
+#secretRecordsButton:hover{transform:scale(1.035)}
+.secret-records-mode #researchRecordsPanel{border-color:#3a817b;background:linear-gradient(135deg,#0c3032f5,#080f14fa 43%),#080f14;box-shadow:0 0 50px #0c6a6446,inset 0 0 50px #1b5d5824}
+.secret-records-mode #researchRecordsHeader{border-bottom-color:#3b827b66}.secret-records-mode #researchRecordsHeading{color:#dcefed}
+.secret-records-mode #researchRecordsClose{border-color:#559c9585;background:#103839b8;color:#d6eeeb}
+.secret-records-mode #researchRecordsList{border-right-color:#3b827b55;background:#07151770}
+.secret-records-mode .researchRecordListItem{border-color:#397c7655;background:#102a2db3;color:#c8dfdc}
+.secret-records-mode .researchRecordListItem.active{border-color:#6bbdb4c7;background:linear-gradient(90deg,#175f5eb8,#0e3035c7);box-shadow:0 0 16px #2c8d832b}
+.secret-records-mode .researchRecordListId,.secret-records-mode #researchRecordId{color:#6dbab1}.secret-records-mode #researchRecordTitle{color:#ecf8f5}.secret-records-mode #researchRecordBody{color:#cbd9d7}
+.secret-records-mode #researchRecordDivider{background:linear-gradient(90deg,#6ab6acb8,transparent)}
+.secret-records-mode #researchRecordsList,.secret-records-mode #researchRecordViewer{scrollbar-color:#347e78b8 transparent}.secret-records-mode #researchRecordsList::-webkit-scrollbar-thumb,.secret-records-mode #researchRecordViewer::-webkit-scrollbar-thumb{background:#347e78b8}
+@media(max-width:900px){#secretRecordsButton{width:112px;height:112px}}
+
+#storyLogSkipButton{display:none}body.story-log-active #storyLogSkipButton{display:block}
+
+.chapterButton.chapterRateLocked{opacity:.45;cursor:not-allowed}

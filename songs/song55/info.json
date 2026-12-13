@@ -1,0 +1,14 @@
+{
+  "title": "玲瓏スペクトラ",
+  "artist": "Shugo Sekine feat.ゆきまめ",
+   "background":"background.png",
+   "shardUnlockCost": 100,
+  "charts":[{"difficulty": "BASIC","level": 5,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 9.8, "file": "expert.txt" }],
+   "achievementTitles": [
+  {
+    "id": "song55achieve",
+    "name": "亡き人恋ふる宿の秋風",
+    "difficulty": ["BASIC", "EXPERT"],
+    "condition": "fc"
+  }]
+}

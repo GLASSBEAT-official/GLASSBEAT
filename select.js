@@ -7,7 +7,7 @@ let selectedScrapped = false;
 let selectedScrappedSongId = "";
 let songSortMode = 0;
 const songSortLabels = ["デフォルト", "難易度順", "五十音順"];
-const bossSongIds = new Set(["boss", "boss2", "boss3", "boss4", "boss5"]);
+const bossSongIds = new Set(["boss", "boss2", "boss3", "boss4", "boss5", "boss6"]);
 const japaneseTitleCollator = new Intl.Collator("ja", { sensitivity: "base", numeric: true });
 const alphabetTitleCollator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 const songTitleReadings = {
@@ -21,7 +21,9 @@ const songTitleReadings = {
   "メンタルヘルス": "めんたるへるす",
   "廻凍のゴシック": "かいとうのごしっく",
   "マリスコール": "まりすこーる",
-  "森閑剣戟": "しんかんけんさい"
+  "森閑剣戟": "しんかんけんさい",
+  "神聖大樹":"しんせいたいじゅ",
+  "玲瓏スペクトラ":"れいろうスペクトラ"
 };
 let previewAudio = null;
 let previewSongId = null;
@@ -44,6 +46,152 @@ let boss4YugamiScoreboardIndex = null;
 let boss4YugamiSelectionCommitted = false;
 const mapRewardSongIds = new Set();
 const mapClearUnlockSongIds = new Set(["song28", "song43"]);
+const RATE_CHART_COUNT = 25;
+// 旧仕様（20譜面 × 0.8）に対して、25譜面集計後の総レートが約2.5%増になる係数。
+const RATE_GAIN_MULTIPLIER = 0.656;
+let chapterFolderUnlockMessageTimer = null;
+let chapter6MissionOpen = false;
+let missionTransitionTimers = [];
+let missionTransitionRunning = false;
+const missionTransitionSE = new Audio("sounds/boon.mp3");
+missionTransitionSE.preload = "auto";
+missionTransitionSE.volume = 0.8;
+
+let missionPreviewFade = null;
+function isSanctuaryEntryUnlocked(){if(globalThis.DeveloperUnlock?.enabled())return true;return getSaveData().storyRead?.chapter6_episode5===true;}
+function renderChapter6MissionView(focus = false) {
+  const challenge=document.getElementById('missionChallengeButton'),unlocked=isSanctuaryEntryUnlocked();
+  challenge.disabled=!unlocked;challenge.setAttribute('aria-disabled',String(!unlocked));
+  challenge.querySelector('span').textContent=unlocked?'挑戦する':'6-5読了で解禁';
+  document.getElementById("missionIntroView").hidden = false;
+  document.getElementById("missionTasksView").hidden = true;
+  document.getElementById("chapter6MissionPanel").setAttribute("aria-labelledby", "chapter6MissionTitle");
+  if (focus && chapter6MissionOpen) document.getElementById("missionChallengeButton").focus({ preventScroll: true });
+}
+function cancelMissionTransition(stopSound = true) {
+  missionTransitionTimers.forEach(clearTimeout);
+  missionTransitionTimers = [];
+  missionTransitionRunning = false;
+  if (missionPreviewFade) {
+    missionPreviewFade.audio.volume = missionPreviewFade.volume;
+    missionPreviewFade = null;
+  }
+  if (stopSound) {
+    missionTransitionSE.pause();
+    missionTransitionSE.currentTime = 0;
+  }
+  document.getElementById("sanctuaryTransition").classList.remove("active");
+  document.body.classList.remove("sanctuaryDeparting");
+  document.getElementById("selectScreen").inert = false;
+  document.getElementById("chapter6MissionPanel").inert = !chapter6MissionOpen;
+  renderChapter6MissionView();
+}
+document.getElementById("missionChallengeButton").addEventListener("click", () => {
+  if (!chapter6MissionOpen || missionTransitionRunning || !isSanctuaryEntryUnlocked()) return;
+  missionTransitionRunning = true;
+  saveLastSelection();
+  missionTransitionSE.currentTime = 0;
+  missionTransitionSE.play().catch(error => console.warn("Mission transition sound could not play:", error));
+  document.getElementById("selectScreen").inert = true;
+  document.body.classList.add("sanctuaryDeparting");
+  document.getElementById("sanctuaryTransition").classList.add("active");
+  if (previewAudio) {
+    const audio = previewAudio;
+    const volume = audio.volume;
+    missionPreviewFade = { audio, volume };
+    for (let step = 1; step <= 30; step++) {
+      missionTransitionTimers.push(setTimeout(() => {
+        audio.volume = volume * (1 - step / 30);
+        if (step === 30) audio.pause();
+      }, step * 40));
+    }
+  }
+  missionTransitionTimers.push(setTimeout(() => { location.href = "sanctuary.html"; }, 1800));
+});
+document.addEventListener("keydown", event => {
+  if (!missionTransitionRunning) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);
+
+// Chapter 6のテスト用。ミッション以外のスコアやストーリー進行は保持する。
+document.addEventListener("keydown", event => {
+  if (globalThis.Chapter6Access && !globalThis.Chapter6Access.debug) return;
+  if (!event.ctrlKey || !event.shiftKey || event.code !== "KeyR"
+      || mapSelectMode || folders[selectedFolderIndex]?.id !== "chapter6") return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  cancelMissionTransition();
+  const save = getSaveData();
+  delete save.chapter6MissionProgress;
+  setSaveData(save);
+  setChapter6MissionOpen(true);
+  renderChapter6MissionView(true);
+}, true);
+
+function setChapter6MissionOpen(open, restoreFocus = false) {
+  chapter6MissionOpen = open && !mapSelectMode && folders[selectedFolderIndex]?.id === "chapter6";
+  if (!chapter6MissionOpen) cancelMissionTransition();
+  else renderChapter6MissionView();
+  document.getElementById("selectScreen").classList.toggle("missionOpen", chapter6MissionOpen);
+  const panel = document.getElementById("chapter6MissionPanel");
+  const detail = document.getElementById("songDetail");
+  panel.inert = !chapter6MissionOpen;
+  panel.setAttribute("aria-hidden", String(!chapter6MissionOpen));
+  detail.inert = chapter6MissionOpen;
+  detail.setAttribute("aria-hidden", String(chapter6MissionOpen));
+  const tab = document.getElementById("chapter6MissionTab");
+  tab?.setAttribute("aria-expanded", String(chapter6MissionOpen));
+  tab?.classList.toggle("selected", chapter6MissionOpen);
+  document.querySelectorAll("#songList .songItem[data-song-id]").forEach(item => {
+    item.classList.toggle("selected", !chapter6MissionOpen && item.dataset.songId === getVisibleSongs()[selectedSongIndex]?.id);
+  });
+  if (restoreFocus) tab?.focus({ preventScroll: true });
+}
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && chapter6MissionOpen) {
+    event.preventDefault();
+    setChapter6MissionOpen(false, true);
+  }
+});
+
+function isFolderLocked(folder) {
+  if(globalThis.DeveloperUnlock?.enabled())return false;
+  // Published Chapter 6 requires rate 100 or higher.
+  const chapter6RateGateEnabled = true;
+  if (!chapter6RateGateEnabled) return false;
+  if (folder?.id !== "chapter6") return false;
+  const rate = Number(getSaveData().profile?.rate);
+  return !(Number.isFinite(rate) && rate >= 100);
+}
+
+function showChapterFolderUnlockMessage(button) {
+  let message = document.getElementById("chapterFolderUnlockMessage");
+  if (!message) {
+    message = document.createElement("div");
+    message.id = "chapterFolderUnlockMessage";
+    message.setAttribute("role", "status");
+    message.setAttribute("aria-live", "polite");
+    document.body.appendChild(message);
+  }
+
+  message.textContent = "レート100以上で解禁";
+  const rect = button.getBoundingClientRect();
+  message.style.right = `${window.innerWidth - rect.left + 10}px`;
+  message.style.top = `${rect.top + rect.height / 2}px`;
+  message.style.transform = "translate(8px, -50%)";
+  message.classList.remove("visible");
+  void message.offsetWidth;
+  message.classList.add("visible");
+  message.style.transform = "translate(0, -50%)";
+
+  clearTimeout(chapterFolderUnlockMessageTimer);
+  chapterFolderUnlockMessageTimer = setTimeout(() => {
+    message.classList.remove("visible");
+    message.style.transform = "translate(8px, -50%)";
+  }, 2200);
+}
 
 function isMapClearSongUnlocked(songId, saveData) {
   if (saveData.mapClearUnlockedSongs?.[songId] === true) return true;
@@ -66,6 +214,7 @@ function getBoss4MaxUnlockedDifficulty(saveData = getSaveData()) {
 }
 
 function isBoss4DifficultyLocked(songId, difficultyIndex, saveData = getSaveData()) {
+  if(globalThis.DeveloperUnlock?.enabled())return false;
   return songId === "boss4"
     && Number(difficultyIndex) > getBoss4MaxUnlockedDifficulty(saveData);
 }
@@ -265,6 +414,7 @@ function getSong19MaxClearedDifficulty() {
 }
 
 function isBoss3SequenceDifficultyLocked(songId, difficultyIndex) {
+  if(globalThis.DeveloperUnlock?.enabled())return false;
   if (songId !== "song19" && songId !== "boss3") return false;
   return difficultyIndex > getSong19MaxClearedDifficulty();
 }
@@ -411,17 +561,8 @@ function hideAssetLoadingScreen() {
   setTimeout(() => loadingScreen.remove(), 400);
 }
 
-function loadUserOffset(songId) {
-  const saveData = JSON.parse(localStorage.getItem("rhythmGame") || "{}");
-  return saveData.userOffsets?.[songId] || 0;
-}
-
-function saveUserOffset(songId, value) {
-  const saveData = JSON.parse(localStorage.getItem("rhythmGame") || "{}");
-  if (!saveData.userOffsets) saveData.userOffsets = {};
-  saveData.userOffsets[songId] = value;
-  localStorage.setItem("rhythmGame", JSON.stringify(saveData));
-}
+function loadUserOffset(songId) {return globalThis.UserOffset.read(songId);}
+function saveUserOffset(songId,value) {return globalThis.UserOffset.write(songId,value);}
 
 function updateOffsetUI(songId) {
   const offset = loadUserOffset(songId);
@@ -453,7 +594,29 @@ document.getElementById("userOffsetInput").addEventListener("change", () => {
   saveUserOffset(song.id, val);
 });
 
+const offsetSettingsDialog=document.getElementById('offsetSettingsDialog');
+let offsetSettingsSongId=null;
+function refreshOffsetSettings(){
+  const save=JSON.parse(localStorage.getItem('rhythmGame')||'{}'),mode=globalThis.UserOffset.mode(save);
+  document.getElementById('offsetModeIndividual').checked=mode==='individual';document.getElementById('offsetModeCommon').checked=mode==='common';
+  document.getElementById('offsetSettingsValue').value=loadUserOffset(offsetSettingsSongId);
+  document.getElementById('offsetModeDescription').textContent=mode==='common'?'すべての楽曲に同じ値を適用します。個別の保存値は保持されます。':'この楽曲のオフセットを保存します。';
+  document.getElementById('userOffsetInput').value=loadUserOffset(offsetSettingsSongId);
+}
+document.getElementById('userOffsetSettings').addEventListener('click',()=>{
+  const song=getVisibleSongs()[selectedSongIndex];if(!song)return;offsetSettingsSongId=song.id;
+  document.getElementById('offsetSettingsSong').textContent=song.info?.title||song.title||song.id;
+  refreshOffsetSettings();offsetSettingsDialog.showModal();document.getElementById('offsetSettingsValue').focus();
+});
+for(const id of ['offsetModeIndividual','offsetModeCommon'])document.getElementById(id).addEventListener('change',event=>{if(event.target.checked){globalThis.UserOffset.setMode(event.target.value);refreshOffsetSettings();}});
+document.getElementById('offsetSettingsValue').addEventListener('change',event=>{saveUserOffset(offsetSettingsSongId,event.target.value);refreshOffsetSettings();});
+document.getElementById('offsetSettingsClose').addEventListener('click',()=>offsetSettingsDialog.close());
+offsetSettingsDialog.addEventListener('click',event=>{if(event.target===offsetSettingsDialog)offsetSettingsDialog.close();});
+document.addEventListener('keydown',event=>{if(offsetSettingsDialog.open)event.stopPropagation();},true);
+
 function isSongPrerequisiteLocked(songId) {
+  if(globalThis.DeveloperUnlock?.enabled())return false;
+  if(globalThis.SanctuarySongUnlocks?.includes(songId))return globalThis.SanctuarySongUnlocks.locked(songId);
   const saveData = JSON.parse(localStorage.getItem("rhythmGame") || "{}");
 
   if (mapClearUnlockSongIds.has(songId)) {
@@ -465,6 +628,12 @@ function isSongPrerequisiteLocked(songId) {
     return true;
   }
 
+  if (songId === "boss6") {
+    return Number(selectedDifficulty)>globalThis.Boss6Trial.maxUnlocked(saveData);
+  }
+  if (songId === "song54") {
+    return saveData.song54Unlocked !== true;
+  }
   if (songId === "song3") {
     return saveData.storyRead?.chapter1_episode5 !== true;
   }
@@ -515,6 +684,7 @@ function getSongShardUnlockCost(songId) {
 }
 
 function isSongShardLocked(songId) {
+  if(globalThis.DeveloperUnlock?.enabled())return false;
   const cost = getSongShardUnlockCost(songId);
   if (cost <= 0) return false;
   const saveData = JSON.parse(localStorage.getItem("rhythmGame") || "{}");
@@ -527,6 +697,11 @@ function isSongShardLocked(songId) {
   return saveData.shardUnlockedSongs?.[songId] !== true;
 }
 
+function isEclipseDifficultyHidden(songId,difficultyIndex){
+  const chart=songList.find(song=>song.id===songId)?.info?.charts?.[Number(difficultyIndex)];
+  return globalThis.Boss6Trial.isEclipse(chart)&&globalThis.Boss6Trial.chartLocked(songId,chart,difficultyIndex,getSaveData(),songList.find(song=>song.id===songId)?.info);
+}
+
 function isSongLocked(songId) {
   return isSongPrerequisiteLocked(songId) || isSongShardLocked(songId);
 }
@@ -536,7 +711,86 @@ function isBoss2ConditionRevealed() {
   return saveData.storyRead?.chapter2_episode7 === true;
 }
 
+let boss6ReturnAudio=null,boss6ReturnRetry=null;
+function isBoss6ReturnPending(){
+  const save=getSaveData();
+  return !mapSelectMode&&save.storyRead?.chapter6_episode11===true&&save.storyFlags?.boss6EntryPresented!==true&&save.boss6Unlocked!==true;
+}
+function stopBoss6ReturnAudio(){
+  boss6ReturnAudio?.pause();boss6ReturnAudio=null;
+  if(boss6ReturnRetry){document.removeEventListener('pointerdown',boss6ReturnRetry);document.removeEventListener('keydown',boss6ReturnRetry);boss6ReturnRetry=null;}
+}
+function presentBoss6Return(){
+  if(!isBoss6ReturnPending())return;
+  const save=getSaveData();save.storyFlags??={};save.storyFlags.boss6EntryPresented=true;
+  localStorage.setItem('rhythmGame',JSON.stringify(save));
+  stopBoss6ReturnAudio();
+  const audio=new Audio('sounds/suspense.mp3');boss6ReturnAudio=audio;
+  audio.volume=loadSettings().musicVolume/100;
+  const retry=()=>{
+    document.removeEventListener('pointerdown',retry);document.removeEventListener('keydown',retry);boss6ReturnRetry=null;
+    if(boss6ReturnAudio===audio)audio.play().catch(()=>{});
+  };
+  audio.play().catch(()=>{
+    if(boss6ReturnAudio!==audio)return;boss6ReturnRetry=retry;
+    document.addEventListener('pointerdown',retry,{once:true});document.addEventListener('keydown',retry,{once:true});
+  });
+}
+window.addEventListener('pagehide',stopBoss6ReturnAudio);
+
+let boss6EventDifficulty=0;
+function renderBoss6EventDifficulties(area){
+  boss6EventDifficulty=[0,1,2].includes(selectedDifficulty)?selectedDifficulty:0;
+  const settings=getSaveData();
+  if(settings.boss6TrialDifficulty!==boss6EventDifficulty){settings.boss6TrialDifficulty=boss6EventDifficulty;setSaveData(settings);}
+  const maximum=globalThis.Boss6Trial?.maxUnlocked?globalThis.Boss6Trial.maxUnlocked(settings):(Number.isInteger(settings.boss6MaxUnlockedDifficulty)?settings.boss6MaxUnlockedDifficulty:settings.boss6EventCompleted?0:-1);
+  const choices=[['BASIC','basic'],['EXPERT','expert'],[maximum>=2?'ECLIPSE':'???','eclipse']];
+  updateDifficultyColorPlate({difficulty:choices[boss6EventDifficulty][1]});
+  choices.forEach(([name,color],index)=>{
+    const button=document.createElement('button');button.type='button';
+    button.className='diffBtn diff-'+color+' boss6-event-difficulty'+(index===boss6EventDifficulty?' selected':'');
+    button.setAttribute('aria-label',name+' レベル？');button.setAttribute('aria-pressed',String(index===boss6EventDifficulty));
+    const noise=index===2&&maximum<2?'<span class="boss6-secret-noise" aria-hidden="true"><i></i><i></i><i></i></span>':'';
+    const chart=typeof songList!=='undefined'?songList.find(song=>song.id==='boss6')?.info?.charts?.[index]:null;
+    const level=index<=maximum&&chart?getDisplayedChartLevel(chart.level):'?';
+    button.innerHTML='<div class="diffFrame"><div class="diffBar"></div><div class="diffName">'+name+'</div></div><div class="diffLevel">'+level+'</div>'+noise;
+    button.addEventListener('click',event=>{
+      event.preventDefault();event.stopPropagation();boss6EventDifficulty=index;
+      selectedDifficulty=index;selectedScrapped=false;selectedScrappedSongId='';
+      const save=getSaveData();save.boss6TrialDifficulty=index;setSaveData(save);
+      const sortedIndex=getVisibleSongs().findIndex(song=>song.id==='boss6');
+      selectedSongIndex=sortedIndex>=0?sortedIndex:0;
+      renderSongList();selectSong(selectedSongIndex);saveLastSelection();
+    });
+    area.appendChild(button);
+  });
+}
+
+function shouldShowBoss6Start(songId){
+  if(globalThis.DeveloperUnlock?.enabled())return false;
+  return songId==='boss6'&&getSaveData().storyRead?.chapter6_episode11===true;
+}
+function createBoss6StartButton(){
+  const button=document.createElement('button');
+  button.id='boss6EventStart';button.type='button';button.className='boss6-event-start';
+  button.setAttribute('aria-disabled','false');
+  button.textContent='START';
+  button.addEventListener('click',async event=>{
+    event.preventDefault();event.stopPropagation();if(button.disabled)return;
+    button.disabled=true;stopBoss6ReturnAudio();
+    try{await globalThis.Boss6Trial.launch(boss6EventDifficulty);}
+    catch(error){console.warn('Boss6 trial could not start:',error);button.disabled=false;}
+  });
+  return button;
+}
+
 function getSongUnlockMessage(songId) {
+  if(globalThis.SanctuarySongUnlocks?.includes(songId))return globalThis.SanctuarySongUnlocks.message;
+  if(songId === "boss6")return "？？？";
+  if (songId === 'song54') {
+    return localStorage.getItem('glassbeatSanctuaryBetrayalCompleteV1') === 'complete'
+      ? '背徳者の足跡を辿り、その答えを反転せよ。' : 'Beneath the Blessingにて解禁可能';
+  }
   const saveData = JSON.parse(localStorage.getItem("rhythmGame") || "{}");
   if (mapRewardSongIds.has(songId) && saveData.mapRewardUnlockedSongs?.[songId] !== true) {
     return "この楽曲は、MAPでの解禁が必要です。";
@@ -573,6 +827,26 @@ function getSongUnlockMessage(songId) {
 
   return "";}
 
+// 曲名は左で横スクロール、右で文字サイズを調整する。
+function fitDetailSongTitle() {
+  const title = document.getElementById('detailTitle');
+  if (!title || !title.clientWidth) return;
+  title.style.fontSize = '24px';
+  for (let size = 24; size > 12 && (title.scrollHeight > 42 || title.scrollWidth > title.clientWidth + 1); size -= .5) {
+    title.style.fontSize = (size - .5) + 'px';
+  }
+}
+function refreshSongTitleLayouts() {
+  document.querySelectorAll('.songItemTitleViewport').forEach(title => setProfileTitleText(title, title.textContent));
+  fitDetailSongTitle();
+}
+let songTitleLayoutFrame = null;
+window.addEventListener('resize', () => {
+  if (songTitleLayoutFrame !== null) cancelAnimationFrame(songTitleLayoutFrame);
+  songTitleLayoutFrame = requestAnimationFrame(() => { songTitleLayoutFrame = null; refreshSongTitleLayouts(); });
+});
+document.fonts?.ready.then(refreshSongTitleLayouts);
+
 async function loadSongList() {
   await Promise.all([loadMapSelectContext(), loadMapRewardSongCatalog(), loadSelectBackgroundNames()]);
   const response = await fetch("songs/songlist.json");
@@ -581,16 +855,15 @@ async function loadSongList() {
 
   const allSongIds = folders.flatMap(f => f.songs);
   for (let songId of allSongIds) {
-    const [infoResponse, scrappedResponse] = await Promise.all([
-      fetch(`songs/${songId}/info.json`, { cache: "no-store" }),
-      fetch(`songs/${songId}/charts/scrapped.txt`, { method: "HEAD", cache: "no-store" })
-    ]);
+    const infoResponse = await fetch(`songs/${songId}/info.json`, { cache: "no-store" });
     const info = await infoResponse.json();
     const configuredScrappedLevel = Number(info.scrappedChart?.level);
     songList.push({
       id: songId,
       info: info,
-      hasScrappedChart: scrappedResponse.ok,
+      hasScrappedChart: Boolean(info.scrappedChart),
+      hasChallengeChart: Boolean(info.challengeChart),
+      challengeChart: { difficulty: "CHALLENGE", level: null, file: "challenge.txt" },
       scrappedChart: {
         difficulty: "SCRAPPED",
         level: Number.isFinite(configuredScrappedLevel) && configuredScrappedLevel > 0
@@ -612,17 +885,19 @@ async function loadSongList() {
   const boss4PuzzleState = getBoss4PuzzleState();
   const puzzleTransitionPending = boss4PuzzleState.transitionPending;
   const puzzleIntroPending = boss4PuzzleState.introPending;
-  const initialSong = puzzleTransitionPending || puzzleIntroPending
+  const boss6ReturnPending=isBoss6ReturnPending();
+  const initialSong = boss6ReturnPending ? 'boss6' : puzzleTransitionPending || puzzleIntroPending
     ? "song35"
     : selectParams.get("song");
   const initialDifficulty = selectParams.get("difficulty");
-  const initialScrapped = selectParams.get("scrapped") === "1";
+  const initialScrapped = (selectParams.get("scrapped") === "1" || selectParams.get("challenge") === "1");
 
   if (initialSong) {
     // URLパラメータがある場合（ゲームから戻ってきた場合など）
     const folderIndex = folders.findIndex(f => f.songs.includes(initialSong));
     if (folderIndex >= 0) selectedFolderIndex = folderIndex;
-    selectedDifficulty = Number(initialDifficulty) || 0;
+    const trialChoice=initialSong==='boss6'&&initialDifficulty===null?Number(getSaveData().boss6TrialDifficulty):Number(initialDifficulty);
+    selectedDifficulty = [0,1,2].includes(trialChoice)?trialChoice:0;
     selectedScrapped = initialScrapped;
     selectedScrappedSongId = initialScrapped ? initialSong : "";
   } else {
@@ -632,7 +907,7 @@ async function loadSongList() {
     if (last) {
       selectedFolderIndex = last.folderIndex || 0;
       selectedDifficulty = last.difficulty || 0;
-      selectedScrapped = last.scrapped === true;
+      selectedScrapped = last.scrapped === true || last.challenge === true;
       selectedScrappedSongId = selectedScrapped ? String(last.songId || "") : "";
     }
   }
@@ -640,6 +915,12 @@ async function loadSongList() {
   // パズル状態ではFRACTUREを引き継がず、必ずEXPERTから選曲を始める。
   if (mapSelectMode && selectedDifficulty === 2) {
     selectedDifficulty = 1;
+  }
+
+  // ロック中のフォルダーがURLや前回選択から復元されても表示しない。
+  if (isFolderLocked(folders[selectedFolderIndex])) {
+    selectedFolderIndex = folders.findIndex(folder => !isFolderLocked(folder));
+    if (selectedFolderIndex < 0) selectedFolderIndex = 0;
   }
 
   renderFolderButtons();
@@ -676,7 +957,9 @@ async function loadSongList() {
     ...Array.from(document.images, image => image.currentSrc || image.src)
   ]);
   hideAssetLoadingScreen();
+  if(boss6ReturnPending)presentBoss6Return();
   showPendingTitleUnlockToasts();
+  showBoss6EclipseNotice();
 }
 
 function getVisibleSongs() {
@@ -766,8 +1049,16 @@ function renderFolderButtons() {
   folders.forEach((folder, index) => {
     const btn = document.createElement("button");
     btn.classList.add("folderButton");
-    if (index === selectedFolderIndex) btn.classList.add("selected");
-    btn.textContent = folder.name;
+    const locked = isFolderLocked(folder);
+    if (index === selectedFolderIndex && !locked) btn.classList.add("selected");
+    if (locked) {
+      btn.classList.add("chapterLocked");
+      btn.setAttribute("aria-label", `${folder.name}、レート100以上で解禁`);
+      btn.setAttribute("aria-disabled", "true");
+      btn.innerHTML = `<span class="folderButtonLockIcon" aria-hidden="true">🔒</span>`;
+    } else {
+      btn.textContent = folder.name;
+    }
 
     if (folder.image) {
   btn.style.setProperty("--folder-bg", `url('${folder.image}')`);
@@ -775,8 +1066,13 @@ function renderFolderButtons() {
     }
 
     btn.addEventListener("click", () => {
+      if (locked) {
+        showChapterFolderUnlockMessage(btn);
+        return;
+      }
       if (index === selectedFolderIndex) return;
 
+      setChapter6MissionOpen(false);
       selectedFolderIndex = index;
       document.querySelectorAll(".folderButton").forEach((b, i) => {
         b.classList.toggle("selected", i === index);
@@ -806,7 +1102,7 @@ function renderSongList() {
     const isLocked = !bypassSongUnlock && isSongLocked(song.id);
     const isShardLocked = !bypassSongUnlock && isSongShardLocked(song.id) && !isSongPrerequisiteLocked(song.id);
     const shouldHideSongInfo =
-  isRandomMapSelection() || ((song.id === "boss" || song.id === "boss2" || song.id === "boss3" || song.id === "boss5" || song.id === "song35") && isLocked);
+  isRandomMapSelection() || ((song.id === "boss" || song.id === "boss2" || song.id === "boss3" || song.id === "boss5" || song.id === "boss6" || song.id === "song35" || song.id === "song54") && isLocked);
     const item = document.createElement("div");
     item.classList.add("songItem");
     item.dataset.songId = song.id;
@@ -835,32 +1131,36 @@ function renderSongList() {
     const text = document.createElement("div");
     text.classList.add("songItemText");
 
-    const chart = song.info.charts[selectedDifficulty] || song.info.charts[0];
+    const trialThird=selectedDifficulty===2&&song.id==='boss6'&&shouldShowBoss6Start(song.id)&&isSongPrerequisiteLocked(song.id);
+    const chart = song.info.charts[!trialThird&&isEclipseDifficultyHidden(song.id,selectedDifficulty)?1:selectedDifficulty] || song.info.charts[0];
     const chartDifficultyLocked = isBoss3SequenceDifficultyLocked(song.id, selectedDifficulty)
       || isBoss4DifficultyLocked(song.id, selectedDifficulty);
-    const diffClass = "diff-" + (chart.difficulty || "basic").toLowerCase();
+    const diffClass = trialThird?"diff-eclipse":"diff-" + (chart.displayDifficulty || chart.difficulty || "basic").toLowerCase();
 
     // FRACTURE未実装曲自身ではなく、現在の共通難易度から判定する。
     const currentDiffIsFracture = selectedDifficulty === 2;
 
-    const hasFracture = song.info.charts.some(c => c.difficulty.toLowerCase() === "fracture");
+    const hasFracture = trialThird || (!isEclipseDifficultyHidden(song.id,2) && song.info.charts.some(c => ["fracture", "eclipse"].includes(String(c.displayDifficulty||c.difficulty).toLowerCase())));
 
     if (currentDiffIsFracture && !hasFracture) {
       text.innerHTML = `
-        <div class="songItemTitle">${shouldHideSongInfo ? "???" : song.info.title}
+        <div class="songItemTitle"><span class="songItemTitleViewport"></span>
           <span class="songItemLevel songItemLevelPlaceholder" aria-hidden="true">0</span>
         </div>
-        <div class="songItemArtist">${shouldHideSongInfo ? "???" : song.info.artist}</div>
+        <div class="songItemArtist">${shouldHideSongInfo ? "???" : (song.info.artist || "").trim() || "&nbsp;"}</div>
       `;
     } else {
       text.innerHTML = `
-        <div class="songItemTitle">${shouldHideSongInfo ? "???" : song.info.title}
-          <span class="songItemLevel ${diffClass}">${shouldHideSongInfo || chartDifficultyLocked ? "?" : getDisplayedChartLevel(chart.level)}</span>
+        <div class="songItemTitle"><span class="songItemTitleViewport"></span>
+          <span class="songItemLevel ${diffClass}${trialThird ? " boss6-list-mystery" : ""}">${shouldHideSongInfo || chartDifficultyLocked ? "?" : getDisplayedChartLevel(chart.level)}${trialThird ? '<span class="boss6-secret-noise" aria-hidden="true"><i></i><i></i><i></i></span>' : ""}</span>
         </div>
-        <div class="songItemArtist">${shouldHideSongInfo ? "???" : song.info.artist}</div>
+        <div class="songItemArtist">${shouldHideSongInfo ? "???" : (song.info.artist || "").trim() || "&nbsp;"}</div>
       `;
     }
 
+    const titleViewport = text.querySelector('.songItemTitleViewport');
+    setProfileTitleText(titleViewport, shouldHideSongInfo ? '???' : song.info.title);
+    if (titleViewport) titleViewport.title = shouldHideSongInfo ? '???' : song.info.title;
     item.appendChild(bg);
     if (isShardLocked) {
       const shardLock = document.createElement("div");
@@ -872,7 +1172,7 @@ function renderSongList() {
     const lamp = document.createElement("div");
     lamp.classList.add("songItemLamp");
 
-    if (isRandomMapSelection() || (currentDiffIsFracture && !hasFracture)) {
+    if (isRandomMapSelection() || trialThird || (currentDiffIsFracture && !hasFracture)) {
       lamp.style.display = "none";
     } else {
       const saveData = JSON.parse(localStorage.getItem("rhythmGame") || "{}");
@@ -940,16 +1240,32 @@ function renderSongList() {
   }
 
   listEl.appendChild(sortRow);
+  if (!mapSelectMode && folders[selectedFolderIndex]?.id === "chapter6") {
+    listEl.classList.add("scrollable");
+    const tab = document.createElement("button");
+    tab.id = "chapter6MissionTab";
+    tab.type = "button";
+    tab.className = "songItem";
+    tab.classList.toggle("selected", chapter6MissionOpen);
+    tab.setAttribute("aria-controls", "chapter6MissionPanel");
+    tab.setAttribute("aria-label", "祝祭ミッション");
+    tab.setAttribute("aria-expanded", String(chapter6MissionOpen));
+    tab.innerHTML = '<span class="songItemBg missionTabBg" aria-hidden="true"></span>';
+    tab.addEventListener("click", () => setChapter6MissionOpen(!chapter6MissionOpen));
+    listEl.appendChild(tab);
+  }
 }
 
 function selectSong(index) {
+  setChapter6MissionOpen(false);
   selectedSongIndex = index;
   const visibleSongs = getVisibleSongs();
   const song = isRandomMapSelection()
     ? getRandomMapCandidates()[0]
     : visibleSongs[index];
   if (!song) return;
-  if (selectedScrappedSongId !== song.id || !song.hasScrappedChart) {
+  if(song.id!=='boss6')stopBoss6ReturnAudio();
+  if (selectedScrappedSongId !== song.id || !(song.hasScrappedChart || song.hasChallengeChart)) {
     selectedScrapped = false;
     selectedScrappedSongId = "";
   }
@@ -958,18 +1274,20 @@ function selectSong(index) {
   const isLocked = !bypassSongUnlock && isSongLocked(song.id);
   const isShardLocked = !bypassSongUnlock && isSongShardLocked(song.id) && !prerequisiteLocked;
   const shouldHideSongInfo =
-  isRandomMapSelection() || ((song.id === "boss" || song.id === "boss2" || song.id === "boss3" || song.id === "boss5" || song.id === "song35") && prerequisiteLocked);
+  isRandomMapSelection() || ((song.id === "boss" || song.id === "boss2" || song.id === "boss3" || song.id === "boss5" || song.id === "boss6" || song.id === "song35" || song.id === "song54") && prerequisiteLocked);
   if (mapSelectMode) {
     const firstAllowedDifficulty = song.info.charts.findIndex(chart => isMapDifficultyAllowed(song.id, chart.difficulty));
     if (!isMapDifficultyAllowed(song.id, song.info.charts[selectedDifficulty]?.difficulty)) {
       selectedDifficulty = firstAllowedDifficulty >= 0 ? firstAllowedDifficulty : 0;
     }
   }
+  const boss6TrialSelection=shouldShowBoss6Start(song.id)&&isSongPrerequisiteLocked(song.id);
+  if(!boss6TrialSelection&&isEclipseDifficultyHidden(song.id,selectedDifficulty)){selectedDifficulty=1;selectedScrapped=false;selectedScrappedSongId="";}
   if (selectedDifficulty >= song.info.charts.length) {
     selectedDifficulty = song.info.charts.length - 1;
   }
   const currentChart = selectedScrapped
-    ? song.scrappedChart
+    ? getHiddenChart(song)
     : (song.info.charts[selectedDifficulty] || song.info.charts[0]);
   const challengeDifficultyLocked =
     isBoss3SequenceDifficultyLocked(song.id, selectedDifficulty)
@@ -984,8 +1302,9 @@ updateDifficultyColorPlate(currentChart);
   const saveData = JSON.parse(localStorage.getItem("rhythmGame") || "{}");
 
   //ジャケット
+  document.getElementById("jacketArea").classList.toggle("boss6LockedJacket", song.id === "boss6" && prerequisiteLocked);
 if (shouldHideSongInfo) {
-  document.getElementById("jacketImage").src = "assets/black.png";
+  document.getElementById("jacketImage").src = song.id === "boss6" && prerequisiteLocked ? "songs/boss6/locked.png" : "assets/black.png";
   document.getElementById("jacketArea").classList.add("lockedJacket");
   document.getElementById("jacketArea").classList.remove("shardLockedJacket");
   document.getElementById("userOffsetArea").style.display = "none";
@@ -1004,8 +1323,20 @@ if (shouldHideSongInfo) {
 }
 
 //曲名＋アーティスト
-document.getElementById("detailTitle").textContent =
-  shouldHideSongInfo ? "???" : song.info.title;
+const detailTitle = document.getElementById('detailTitle');
+detailTitle.textContent = shouldHideSongInfo ? '???' : song.info.title;
+if (!shouldHideSongInfo && song.id === 'boss6') {
+  const splitAt = song.info.title.indexOf(' On A ');
+  if (splitAt >= 0) {
+    const firstLine = document.createElement('span');
+    const secondLine = document.createElement('span');
+    firstLine.className = secondLine.className = 'detailTitleLine';
+    firstLine.textContent = song.info.title.slice(0, splitAt);
+    secondLine.textContent = song.info.title.slice(splitAt + 1);
+    detailTitle.replaceChildren(firstLine, secondLine);
+  }
+}
+requestAnimationFrame(fitDetailSongTitle);
 
 document.getElementById("detailArtist").textContent =
   shouldHideSongInfo ? "???" : song.info.artist;
@@ -1024,13 +1355,13 @@ if (!unlockText) {
   unlockText.id = "unlockText";
   startButton.parentNode.insertBefore(unlockText, startButton);
 }
-unlockText.classList.remove("challengePrompt");
+unlockText.classList.remove("challengePrompt", "betrayalHint", "boss6StartSlot");
 
 startButton.classList.remove("quickReveal");
 unlockSongButton.classList.remove("unlocking");
 
 if (prerequisiteLocked) {
-  difficultyButtons.style.visibility = "hidden";
+  difficultyButtons.style.visibility = shouldShowBoss6Start(song.id) ? "visible" : "hidden";
   startButton.style.visibility = "hidden";
   unlockSongButton.style.display = "none";
 
@@ -1038,7 +1369,21 @@ if (prerequisiteLocked) {
   difficultyButtons.style.display = "flex";
   startButton.style.display = "block";
 
-  unlockText.textContent = getSongUnlockMessage(song.id);
+  unlockText.classList.toggle("betrayalHint", song.id === "song54" && localStorage.getItem("glassbeatSanctuaryBetrayalCompleteV1") === "complete");
+  const unlockMessage = getSongUnlockMessage(song.id);
+  unlockText.textContent = unlockMessage;
+  if (song.id === 'song54' && unlockMessage.includes('反転')) {
+    const inversion = document.createElement('span');
+    inversion.className = 'betrayal-inversion';
+    for (const character of '反転') {
+      const letter = document.createElement('span');letter.textContent = character;inversion.appendChild(letter);
+    }
+    unlockText.replaceChildren(document.createTextNode('背徳者の足跡を辿り、その答えを'), inversion, document.createTextNode('せよ。'));
+  }
+  if(shouldShowBoss6Start(song.id)){
+    unlockText.classList.add('boss6StartSlot');
+    unlockText.replaceChildren(createBoss6StartButton());
+  }
   unlockText.style.display = "block";
 } else if (challengeDifficultyLocked) {
   difficultyButtons.style.visibility = "visible";
@@ -1088,7 +1433,7 @@ if (prerequisiteLocked) {
 
   // プレビュー再生
 const shouldBlockPreview =
-  isRandomMapSelection() || ((song.id === "boss" || song.id === "boss2" || song.id === "boss3" || song.id === "boss5" || song.id === "song35") && isLocked);
+  isRandomMapSelection() || ((song.id === "boss" || song.id === "boss2" || song.id === "boss3" || song.id === "boss5" || song.id === "boss6" || song.id === "song35" || song.id === "song54") && isLocked);
 
 // Keep the current playback position when the same song is selected again.
 if (previewSongId !== song.id) {
@@ -1108,18 +1453,30 @@ if (!shouldBlockPreview && !previewAudio) {
 }
 }
 
+// Both hidden charts use the same long-hold reveal; challenge takes priority when present.
+function getHiddenChart(song) {
+  return song.hasChallengeChart ? song.challengeChart : song.scrappedChart;
+}
+function isSelectedChallenge(song) {
+  return Boolean(selectedScrapped && selectedScrappedSongId === song.id && song.hasChallengeChart);
+}
 function renderDifficultyButtons(song) {
   const area = document.getElementById("difficultyButtons");
   area.innerHTML = "";
 
+  if(shouldShowBoss6Start(song.id)){
+    renderBoss6EventDifficulties(area);return;
+  }
+
   song.info.charts.forEach((chart, i) => {
+    if(isEclipseDifficultyHidden(song.id,i))return;
     if (!isMapDifficultyAllowed(song.id, chart.difficulty)) return;
     const btn = document.createElement("button");
     btn.classList.add("diffBtn");
     const isScrappedButton = selectedScrapped
       && selectedScrappedSongId === song.id
       && i === selectedDifficulty;
-    const displayedDifficulty = isScrappedButton ? "SCRAPPED" : chart.difficulty;
+    const displayedDifficulty = isScrappedButton ? getHiddenChart(song).difficulty : (chart.displayDifficulty || chart.difficulty);
     btn.classList.add("diff-" + displayedDifficulty.toLowerCase());
     const challengeDifficultyLocked = isBoss3SequenceDifficultyLocked(song.id, i)
       || isBoss4DifficultyLocked(song.id, i);
@@ -1132,10 +1489,10 @@ function renderDifficultyButtons(song) {
     btn.innerHTML = `
       <div class="diffFrame">
         <div class="diffBar"></div>
-        <div class="diffName">${displayedDifficulty}</div>
+        <div class="diffName">${isScrappedButton?displayedDifficulty:globalThis.Boss6Trial.difficultyName(chart,getSaveData())}</div>
       </div>
       <div class="diffLevel">${isScrappedButton
-        ? (Number.isFinite(song.scrappedChart?.level) ? getDisplayedChartLevel(song.scrappedChart.level) : "?")
+        ? (Number.isFinite(getHiddenChart(song)?.level) ? getDisplayedChartLevel(getHiddenChart(song).level) : "?")
         : isRandomMapSelection() || challengeDifficultyLocked ? "?" : getDisplayedChartLevel(chart.level)}</div>
     `;
 
@@ -1162,7 +1519,7 @@ function renderDifficultyButtons(song) {
       saveLastSelection(); 
     });
 
-    if (song.hasScrappedChart && ["basic", "expert"].includes(chart.difficulty.toLowerCase())) {
+    if ((song.hasChallengeChart && !mapSelectMode) || (song.hasScrappedChart && ["basic", "expert"].includes(chart.difficulty.toLowerCase()))) {
       let holdTimer = null;
       let holdActivated = false;
       const cancelHold = () => {
@@ -1183,9 +1540,9 @@ function renderDifficultyButtons(song) {
             selectedScrapped = true;
             selectedScrappedSongId = song.id;
             renderDifficultyButtons(song);
-            const scrappedButton = document.querySelector(".diffBtn.diff-scrapped.selected");
+            const scrappedButton = document.querySelector(".diffBtn.selected");
             scrappedButton?.classList.add("scrappedRevealIn");
-            updateDifficultyColorPlate(song.scrappedChart);
+            updateDifficultyColorPlate(getHiddenChart(song));
             updateBestScore(song.id);
             renderSongList();
             saveLastSelection();
@@ -1214,12 +1571,13 @@ function renderDifficultyButtons(song) {
 }
 
 function getDifficultyColor(chart) {
+  if(String(chart.displayDifficulty || chart.difficulty).toLowerCase() === "eclipse")return "#BDA3E3";
   const difficulty = chart.difficulty.toLowerCase();
 
   if (difficulty === "basic") return "cyan";
   if (difficulty === "expert") return "#ff4444";
   if (difficulty === "fracture") return "#ffb7ff";
-  if (difficulty === "scrapped") return "#777777";
+  if (difficulty === "scrapped" || difficulty === "challenge") return "#777777";
 
   return "white";
 }
@@ -1230,13 +1588,14 @@ function updateDifficultyColorPlate(chart) {
 
   const color = getDifficultyColor(chart);
 
-  plate.style.backgroundColor = color;
+  plate.style.background = String(chart.displayDifficulty || chart.difficulty).toLowerCase() === 'eclipse'
+    ? 'linear-gradient(90deg, #F1E7FF 0%, #BDA3E3 55%, #8065AC 100%)' : color;
 }
 
 function updateBestScore(songId) {
   const saveData = JSON.parse(localStorage.getItem("rhythmGame") || "{}");
   const scoreKey = selectedScrapped && selectedScrappedSongId === songId
-    ? "scrapped"
+    ? (songList.find(song => song.id === songId)?.hasChallengeChart ? "challenge" : "scrapped")
     : selectedDifficulty;
   const songData = saveData[songId]?.[scoreKey] || {};
 
@@ -1288,9 +1647,10 @@ document.getElementById("startButton").addEventListener("click", async () => {
     ? randomCandidates[Math.floor(Math.random() * randomCandidates.length)]
     : getVisibleSongs()[selectedSongIndex];
   if (!song) return;
-  if (song.id === "boss3" && isSongLocked(song.id)) return;
+  if (["boss3","boss6"].includes(song.id) && isSongLocked(song.id)) return;
   if (isBoss3SequenceDifficultyLocked(song.id, selectedDifficulty)) return;
   if (isBoss4DifficultyLocked(song.id, selectedDifficulty)) return;
+  if (isEclipseDifficultyHidden(song.id, selectedDifficulty)) return;
 
   if (mapSelectMode) {
     if (!window.MapStamina?.consume()) {
@@ -1347,9 +1707,11 @@ document.getElementById("startButton").addEventListener("click", async () => {
       }
     }
     const scrappedQuery = selectedScrapped && selectedScrappedSongId === song.id
-      ? "&scrapped=1"
+      ? (isSelectedChallenge(song) ? "&bulletChallenge=1&challenge=1" : "&scrapped=1")
       : "";
-    location.href = `game.html?song=${song.id}&difficulty=${selectedDifficulty}&userOffset=${userOffset}${scrappedQuery}${mapQuery}`;
+    const destination = `game.html?song=${song.id}&difficulty=${selectedDifficulty}&userOffset=${userOffset}${scrappedQuery}${mapQuery}`;
+    globalThis.ChartAccess?.issue(destination);
+    location.href = destination;
   }, 700);
 });
 
@@ -1753,7 +2115,7 @@ function isFractureFcApUpTitle(title) {
       ? [title.difficulty]
       : [];
   return difficulties.length > 0 && difficulties.every(value =>
-    String(value || "").trim().toLowerCase() === "fracture"
+    ["fracture", "eclipse"].includes(String(value || "").trim().toLowerCase())
   );
 }
 
@@ -1764,6 +2126,7 @@ function applyFractureTitleBadge(element, title) {
   if (!text || !isFractureFcApUpTitle(title)) return;
   const badge = document.createElement("span");
   badge.className = "titleFractureBadgeMark";
+  if ((title.difficulties || [title.difficulty]).every(value => String(value || "").trim().toLowerCase() === "eclipse")) badge.classList.add("titleEclipseBadgeMark");
   badge.setAttribute("aria-hidden", "true");
   text.prepend(badge);
 }
@@ -1785,6 +2148,9 @@ function setProfileTitleText(element, text) {
       const distance = Math.ceil(span.scrollWidth - availableWidth);
       if (distance <= 1) return;
       element.style.setProperty("--profile-title-scroll-distance", `${distance}px`);
+      if (element.classList.contains('songItemTitleViewport')) {
+        element.style.setProperty('--song-title-scroll-duration', Math.max(7, distance / 30 + 3) + 's');
+      }
       element.classList.add("profileTitleMarqueeActive");
     });
   });
@@ -2531,6 +2897,7 @@ function getTopRateCharts() {
 
     for (let difficultyIndex = 0; difficultyIndex < charts.length; difficultyIndex++) {
       const chart = charts[difficultyIndex];
+      if(isEclipseDifficultyHidden(song.id,difficultyIndex))continue;
       const chartSave = currentSaveData[song.id]?.[difficultyIndex] || {};
       const bestScore = Number(chartSave.bestScore || 0);
       if (bestScore <= 0) continue;
@@ -2538,7 +2905,7 @@ function getTopRateCharts() {
       const difficulty = Number(chart.level || 0);
       const scoreRatio = bestScore / 1000000;
       const rateConstant = Math.round(
-        difficulty * Math.pow(scoreRatio, 6) / Math.pow(0.95, 5) * 0.8 * 1000
+        difficulty * Math.pow(scoreRatio, 6) / Math.pow(0.95, 5) * RATE_GAIN_MULTIPLIER * 1000
       ) / 1000;
 
       rateCharts.push({
@@ -2561,11 +2928,12 @@ function getTopRateCharts() {
       b.bestScore - a.bestScore ||
       String(a.song.info.title).localeCompare(String(b.song.info.title), "ja")
     )
-    .slice(0, 20);
+    .slice(0, RATE_CHART_COUNT);
 }
 
 function getDifficultyShortName(difficulty) {
-  const names = { basic: "BA", expert: "EX", fracture: "FR" };
+  const names = { basic: "BA", expert: "EX", fracture: "FR", eclipse: "EC" };
+  if(String(difficulty||'').toLowerCase()==='eclipse')return globalThis.Boss6Trial.difficultyName({difficulty:'ECLIPSE'},getSaveData(),true);
   return names[String(difficulty || "").toLowerCase()] || "--";
 }
 
@@ -2643,7 +3011,7 @@ function completeBoss4YugamiMission(originElement) {
 function createScoreboardCard(entry, isYugami = false) {
   const card = document.createElement("article");
   const difficultyName = String(entry.chart.difficulty || "").toLowerCase();
-  card.className = `scoreboardCard diff-${difficultyName}`;
+  card.className = `scoreboardCard diff-${String(entry.chart.displayDifficulty || difficultyName).toLowerCase()}`;
 
   if (isYugami) {
     card.classList.add("boss4PuzzleYugamiCard");
@@ -2672,7 +3040,7 @@ function createScoreboardCard(entry, isYugami = false) {
   const difficulty = document.createElement("div");
   difficulty.className = "scoreboardCardDifficulty";
   difficulty.textContent =
-    `${getDifficultyShortName(difficultyName)} ${getDisplayedChartLevel(entry.chart.level)}`;
+    `${getDifficultyShortName(entry.chart.displayDifficulty || difficultyName)} ${getDisplayedChartLevel(entry.chart.level)}`;
 
   const decoration = document.createElement("div");
   decoration.className = "scoreboardCardDecoration";
@@ -2684,7 +3052,7 @@ function createScoreboardCard(entry, isYugami = false) {
   rateLabel.textContent = "RATE";
   const rate = document.createElement("div");
   rate.className = "scoreboardCardRate";
-  rate.textContent = (entry.rateConstant * 20).toFixed(1);
+  rate.textContent = (entry.rateConstant * RATE_CHART_COUNT).toFixed(1);
   rateArea.append(rateLabel, rate);
   meta.append(difficulty, decoration, rateArea);
 
@@ -2748,7 +3116,7 @@ function renderProfileScoreboard() {
     ));
   }
 
-  for (let index = entries.length; index < 20; index++) {
+  for (let index = entries.length; index < RATE_CHART_COUNT; index++) {
     const emptyCard = document.createElement("div");
     emptyCard.className = "scoreboardCard empty";
     emptyCard.setAttribute("aria-hidden", "true");
@@ -2840,6 +3208,15 @@ function updateProfileDetailSummary() {
   icon.style.height = `${58 * iconScale}px`;
 }
 
+function hasUnlockedEclipseChart(){return songList.some(song=>!isSongLocked(song.id)&&song.info.charts.some((chart,index)=>globalThis.Boss6Trial.isEclipse(chart)&&!isEclipseDifficultyHidden(song.id,index)));}
+function showBoss6EclipseNotice(){
+  const save=getSaveData(),message=save.boss6EclipseNoticePending;if(!message)return;
+  const overlay=document.createElement('div');overlay.id='eclipseUnlockNotice';overlay.setAttribute('role','status');
+  const text=document.createElement('div');text.textContent=message;overlay.appendChild(text);document.body.appendChild(overlay);
+  delete save.boss6EclipseNoticePending;setSaveData(save);
+  setTimeout(()=>overlay.remove(),4200);
+}
+
 function renderProfileClearStats() {
   const currentSaveData = getSaveData();
   const stats = {
@@ -2854,7 +3231,8 @@ function renderProfileClearStats() {
     const charts = song.info.charts || [];
 
     charts.forEach((chart, difficultyIndex) => {
-      if (String(chart.difficulty || "").toLowerCase() !== profileStatsDifficulty) {
+      if(isEclipseDifficultyHidden(song.id,difficultyIndex))return;
+      if (String(chart.displayDifficulty || chart.difficulty || "").toLowerCase() !== profileStatsDifficulty) {
         return;
       }
 
@@ -2873,7 +3251,7 @@ function renderProfileClearStats() {
   }
 
   const difficultyButton = document.getElementById("profileStatsDifficulty");
-  const difficultyLabels = { expert: "EX", fracture: "FR", basic: "BA" };
+  const difficultyLabels = { expert: "EX", fracture: "FR", basic: "BA",eclipse:getDifficultyShortName('eclipse') };
   difficultyButton.textContent = difficultyLabels[profileStatsDifficulty];
   difficultyButton.className = `diff-${profileStatsDifficulty}`;
 
@@ -2911,7 +3289,8 @@ document.getElementById("profilePanel").addEventListener("click", openProfileDet
 document.getElementById("profileDetailClose").addEventListener("click", closeProfileDetail);
 document.getElementById("profileDetailBackdrop").addEventListener("click", closeProfileDetail);
 document.getElementById("profileStatsDifficulty").addEventListener("click", () => {
-  const difficultyOrder = ["expert", "fracture", "basic"];
+  const difficultyOrder = ["basic", "expert", "fracture"];
+  if(hasUnlockedEclipseChart())difficultyOrder.push('eclipse');
   const currentIndex = difficultyOrder.indexOf(profileStatsDifficulty);
   profileStatsDifficulty = difficultyOrder[(currentIndex + 1) % difficultyOrder.length];
   renderProfileClearStats();
@@ -2960,7 +3339,7 @@ function calculatePlayerRate(songList) {
 
       const scoreRatio = bestScore / 1000000;
       const rateConstantRaw =
-        difficulty * Math.pow(scoreRatio, 6) / Math.pow(0.95, 5) * 0.8;
+        difficulty * Math.pow(scoreRatio, 6) / Math.pow(0.95, 5) * RATE_GAIN_MULTIPLIER;
 
       // 単曲レートは小数第3位まで保持する。
       const rateConstant = Math.round(rateConstantRaw * 1000) / 1000;
@@ -2971,13 +3350,13 @@ function calculatePlayerRate(songList) {
 
   rateConstants.sort((a, b) => b - a);
 
-  const top20 = rateConstants.slice(0, 20);
+  const topCharts = rateConstants.slice(0, RATE_CHART_COUNT);
 
-  while (top20.length < 20) {
-    top20.push(0);
+  while (topCharts.length < RATE_CHART_COUNT) {
+    topCharts.push(0);
   }
 
-  const rate = top20.reduce((sum, value) => sum + value, 0);
+  const rate = topCharts.reduce((sum, value) => sum + value, 0);
 
   if (!saveData.profile) {
     saveData.profile = {};
@@ -3195,7 +3574,8 @@ function saveLastSelection() {
     songIndex: selectedSongIndex,
     songId: selectedSong?.id,
     difficulty: selectedDifficulty,
-    scrapped: selectedScrapped && selectedScrappedSongId === selectedSong?.id
+    challenge: Boolean(selectedSong && isSelectedChallenge(selectedSong)),
+    scrapped: selectedScrapped && selectedScrappedSongId === selectedSong?.id && !selectedSong?.hasChallengeChart
   };
   setSaveData(saveData);
 }

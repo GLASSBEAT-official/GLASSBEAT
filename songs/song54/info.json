@@ -1,0 +1,32 @@
+{
+  "title": "F13",
+  "artist": "Judah",
+   "background":"background.png",
+  "charts":[{"difficulty": "BASIC","level": 9.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 11.8, "file": "expert.txt" },{ "difficulty": "FRACTURE", "displayDifficulty": "ECLIPSE", "level": 14.2, "file": "fracture.txt" }],
+    "achievementTitles": [
+  {
+    "id": "song54achieve",
+    "name": "The 13th Apostle",
+    "difficulty": ["BASIC", "EXPERT"],
+    "condition": "fc"
+  },
+  {
+    "id": "song54achieve2",
+    "name": "D1VINE INVERSI0N",
+    "difficulty": ["ECLIPSE"],
+    "condition": "fc"
+  },
+  {
+    "id": "song54achieve3",
+    "name": "XXX Silver",
+    "difficulty": ["BASIC","EXPERT"],
+    "condition": "ap"
+  },
+  {
+    "id": "song54achieve4",
+    "name": "FAITH⁻¹",
+    "difficulty": "ECLIPSE",
+    "condition": "ap"
+  }
+]
+}

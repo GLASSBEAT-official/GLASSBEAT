@@ -1,6 +1,6 @@
 @bpm,186
 @timesig,4
-@offset,0
+@offset,15
 @stop,63,1/8,1/8
 @stop,62,7/8,1/8
 

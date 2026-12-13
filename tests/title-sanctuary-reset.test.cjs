@@ -1,0 +1,10 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('title.js','utf8');
+function storage(entries){const map=new Map(entries);return{get length(){return map.size},key:i=>[...map.keys()][i],getItem:k=>map.get(k)??null,removeItem:k=>map.delete(k),setItem:(k,v)=>map.set(k,v)}}
+test('title reset clears all sanctuary progress, returns and debug snapshots before reload',()=>{
+ const local=storage([['glassbeatSanctuaryClearedRoomsV1','done'],['glassbeatSanctuaryBetrayalCompleteV1','complete'],['glassbeatSanctuaryFacilityAssistV1','4'],['glassbeatSanctuaryFutureV2','saved'],['rhythmGame','old'],['settings','keep']]);
+ const session=storage([['glassbeatBoss6TrialV1','old-trial'],['glassbeatSanctuaryGuardianReturnV1','return'],['glassbeatSanctuaryMidbossReturnV1','return'],['glassbeatLabDialogueDebugBackupV1','snapshot'],['other','keep']]);
+ let click,reloads=0,allow=true;const c={localStorage:local,sessionStorage:session,resetButton:{addEventListener:(type,fn)=>click=fn},confirm:()=>allow,location:{reload:()=>reloads++}};vm.createContext(c);vm.runInContext(source.slice(source.indexOf('function resetSanctuaryProgress()')),c);
+ allow=false;click();assert.equal(reloads,0);assert.equal(local.getItem('glassbeatSanctuaryClearedRoomsV1'),'done');
+ allow=true;click();assert.equal(reloads,1);assert.equal(local.getItem('glassbeatSanctuaryClearedRoomsV1'),null);assert.equal(local.getItem('glassbeatSanctuaryBetrayalCompleteV1'),null);assert.equal(local.getItem('glassbeatSanctuaryFacilityAssistV1'),null);assert.equal(local.getItem('glassbeatSanctuaryFutureV2'),null);assert.equal(session.getItem('glassbeatSanctuaryGuardianReturnV1'),null);assert.equal(session.getItem('glassbeatLabDialogueDebugBackupV1'),null);assert.equal(local.getItem('settings'),'keep');assert.equal(session.getItem('other'),'keep');assert.equal(session.getItem('glassbeatBoss6TrialV1'),null);assert.deepEqual(JSON.parse(local.getItem('rhythmGame')),{storyFlags:{demoEndingSeen:false}});
+});

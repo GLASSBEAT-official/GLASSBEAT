@@ -1,0 +1,40 @@
+/* 通常プレイと聖域で共用するレーン・判定線。 */
+#game, .gate-rhythm-field {
+  width: 500px;
+  height: 600px;
+  margin: auto;
+  position: relative;
+  background: #222;
+  display: flex;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.lane, .gate-rhythm-lane {
+  width: 100px;
+  height: 100%;
+  position: relative;
+  border-left: 1px solid gray;
+  border-right: 1px solid gray;
+  overflow: hidden;
+}
+
+#lane2, .gate-rhythm-lane:nth-of-type(3) {
+  background: #26303a;
+}
+
+#judgeline, .gate-rhythm-line {
+  position: absolute;
+  bottom: 105px;
+  width: 100%;
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    #8cffff 0%,
+    #55edff 35%,
+    #28d7ff 50%,
+    #55edff 65%,
+    #8cffff 100%
+  );
+  z-index: 6;
+}

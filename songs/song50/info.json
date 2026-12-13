@@ -1,0 +1,6 @@
+{
+  "title": "CrymsoniA",
+  "artist": "DJ KorDai",
+   "background":"background.png",
+  "charts":[{"difficulty": "BASIC","level": 7.7,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 11.1, "file": "expert.txt" }]
+}

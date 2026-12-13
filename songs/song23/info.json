@@ -3,7 +3,7 @@
   "artist": "魔王魂",
    "background":"background.png",
    "shardUnlockCost": 50,
-  "charts":[{"difficulty": "BASIC","level": 4.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 8.1, "file": "expert.txt" }],
+  "charts":[{"difficulty": "BASIC","level": 3.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 8.1, "file": "expert.txt" }],
   "achievementTitles": [
   {
     "id": "song23achieve",

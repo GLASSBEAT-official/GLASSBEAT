@@ -3,6 +3,7 @@ let BPM = 180;
 let timesig = 4;
 let gridDivision = 4;
 let totalMeasures = 50;
+const MAX_MEASURES = 999;
 let offsetMs = 0;
 const basePixelsPerMeasure = 200;
 const minPixelsPerMeasure = 100;
@@ -13,11 +14,14 @@ const laneCount = 5;
 const laneWidth = 100;
 const damageLaneCount = 10;
 const damageLaneWidth = laneWidth / 2;
+const damageMinLane = -6;
+const damageMaxBoundary = damageLaneCount + 6;
 
 // ---- 迥ｶ諷・----
 let notes = [];
 let tempoChanges = [];
 let stopEvents = [];
+let extraDirectives = [];
 let selectedNoteType = "tap";
 let selectedDualLanes = [];
 let isDragging = false;
@@ -36,7 +40,10 @@ let noteSoundLoadPromise = null;
 let dualSoundBuffer = null;
 let dualSoundLoadPromise = null;
 const scheduledNoteSoundSources = new Set();
-const editorNoteSoundGain = 1.3;
+const EDITOR_NOTE_SOUND_GAIN_AT_50 = 1.3;
+const NOTE_SOUND_VOLUME_STORAGE_KEY = "chartEditorNoteSoundVolume";
+let noteSoundVolume = 50;
+let noteSoundMasterGain = null;
 let isPlaying = false;
 let playStartTime = 0;
 let playStartMs = 0;
@@ -56,6 +63,9 @@ const audioControls = document.getElementById("audioControls");
 const playButton = document.getElementById("playButton");
 const stopButton = document.getElementById("stopButton");
 const currentTimeEl = document.getElementById("currentTime");
+const playbackRateInput = document.getElementById("playbackRateInput");
+const noteSoundVolumeInput = document.getElementById("noteSoundVolumeInput");
+const noteSoundVolumeValue = document.getElementById("noteSoundVolumeValue");
 const saveNameInput = document.getElementById("saveNameInput");
 const savedProjectSelect = document.getElementById("savedProjectSelect");
 const saveProjectButton = document.getElementById("saveProjectButton");
@@ -84,6 +94,46 @@ const clearMeasureMessage = document.getElementById("clearMeasureMessage");
 const PROJECT_STORAGE_KEY = "chartEditorProjects";
 const AUTO_SAVE_STORAGE_KEY = "chartEditorAutoSave";
 const AUTO_SAVE_INTERVAL_MS = 5 * 60 * 1000;
+
+function clampNoteSoundVolume(value) {
+  const numericValue = Number(value);
+  if (!Number.isFinite(numericValue)) return 50;
+  return Math.min(100, Math.max(0, Math.round(numericValue)));
+}
+
+function getNoteSoundGainValue() {
+  return EDITOR_NOTE_SOUND_GAIN_AT_50 * (noteSoundVolume / 50);
+}
+
+function updateNoteSoundMasterGain() {
+  if (!noteSoundMasterGain || !audioContext) return;
+  noteSoundMasterGain.gain.setValueAtTime(getNoteSoundGainValue(), audioContext.currentTime);
+}
+
+function createNoteSoundMasterGain() {
+  noteSoundMasterGain = audioContext.createGain();
+  noteSoundMasterGain.connect(audioContext.destination);
+  updateNoteSoundMasterGain();
+}
+
+try {
+  noteSoundVolume = clampNoteSoundVolume(localStorage.getItem(NOTE_SOUND_VOLUME_STORAGE_KEY) ?? 50);
+} catch (error) {
+  noteSoundVolume = 50;
+}
+noteSoundVolumeInput.value = String(noteSoundVolume);
+noteSoundVolumeValue.textContent = String(noteSoundVolume);
+
+noteSoundVolumeInput.addEventListener("input", () => {
+  noteSoundVolume = clampNoteSoundVolume(noteSoundVolumeInput.value);
+  noteSoundVolumeInput.value = String(noteSoundVolume);
+  noteSoundVolumeValue.textContent = String(noteSoundVolume);
+  updateNoteSoundMasterGain();
+
+  try {
+    localStorage.setItem(NOTE_SOUND_VOLUME_STORAGE_KEY, String(noteSoundVolume));
+  } catch (error) {}
+});
 
 function captureEditorViewport(viewportAnchorY = editorCanvas.clientHeight / 2) {
   const anchorCanvasY = editorCanvas.scrollTop + viewportAnchorY;
@@ -136,6 +186,14 @@ function getDamageWidth() {
   return Math.max(1, Math.min(10, Number(damageWidthInput?.value || 2)));
 }
 
+function getDamageLaneAtX(x) {
+  if (["damageLong", "damagePoint"].includes(selectedNoteType)) {
+    return Math.max(damageMinLane, Math.min(damageMaxBoundary, Math.round(x / damageLaneWidth * 2) / 2));
+  }
+  if (["♪", "♬"].includes(selectedNoteType)) return Math.max(0, Math.min(damageLaneCount - 1, Math.round((x / damageLaneWidth - .5) * 2) / 2));
+  return Math.max(damageMinLane, Math.min(damageMaxBoundary - 1, Math.round((x / damageLaneWidth - .5) * 2) / 2));
+}
+
 function getDamageX(damageLane) {
   return ((damageLane + 0.5) / damageLaneCount).toFixed(2);
 }
@@ -148,15 +206,15 @@ function makeDamagePoint(position, damageLane) {
   const width = getDamageWidth();
   return {
     position,
-    damageLane: Math.max(0, Math.min(damageLaneCount - width, damageLane)),
+    damageLane: Math.max(damageMinLane, Math.min(damageMaxBoundary - width, damageLane)),
     width,
     curve: "linear"
   };
 }
 
 function clampDamagePoint(point) {
-  point.width = Math.max(1, Math.min(10, Number(point.width || 1)));
-  point.damageLane = Math.max(0, Math.min(damageLaneCount - point.width, Number(point.damageLane || 0)));
+  point.width = Math.max(0, Math.min(10, Number(point.width ?? 1)));
+  point.damageLane = Math.max(damageMinLane, Math.min(damageMaxBoundary - point.width, Number(point.damageLane || 0)));
 }
 
 function getNoteStartPosition(note) {
@@ -187,7 +245,11 @@ function init({ preserveViewport = false, recordHistory = false } = {}) {
   BPM = Number(bpmInput.value);
   timesig = Number(timesigInput.value);
   gridDivision = Number(gridInput.value);
-  totalMeasures = Number(measuresInput.value);
+  const requestedMeasures = Number(measuresInput.value);
+  totalMeasures = Number.isInteger(requestedMeasures)
+    ? Math.max(1, Math.min(MAX_MEASURES, requestedMeasures))
+    : Math.max(1, Math.min(MAX_MEASURES, totalMeasures));
+  measuresInput.value = totalMeasures;
   offsetMs = Number(offsetInput.value);
   renderCanvas();
   restoreEditorViewport(viewportAnchor);
@@ -196,7 +258,15 @@ function init({ preserveViewport = false, recordHistory = false } = {}) {
 bpmInput.addEventListener("change", () => init({ recordHistory: true }));
 timesigInput.addEventListener("change", () => init({ preserveViewport: true, recordHistory: true }));
 gridInput.addEventListener("change", () => init({ preserveViewport: true, recordHistory: true }));
-measuresInput.addEventListener("change", () => init({ preserveViewport: true, recordHistory: true }));
+measuresInput.addEventListener("change", () => {
+  const requestedMeasures = Number(measuresInput.value);
+  if (!Number.isInteger(requestedMeasures) || requestedMeasures < 1 || requestedMeasures > MAX_MEASURES) {
+    measuresInput.value = totalMeasures;
+    alert(`小節数は1〜${MAX_MEASURES}の範囲で指定してください。`);
+    return;
+  }
+  init({ preserveViewport: true, recordHistory: true });
+});
 offsetInput.addEventListener("change", () => {
   pushUndoState();
   offsetMs = Number(offsetInput.value);
@@ -305,7 +375,8 @@ function getCurrentProjectData() {
     offsetMs,
     notes,
     tempoChanges,
-    stopEvents
+    stopEvents,
+    extraDirectives
   };
 }
 
@@ -383,7 +454,7 @@ function subtractPositions(a, b) {
 function parseCopyPosition(measureInput, divisionInput) {
   const measure = Number(measureInput.value);
   const match = String(divisionInput.value || "").trim().match(/^(\d+)\s*\/\s*(\d+)$/);
-  if (!Number.isInteger(measure) || measure < 1 || !match) return null;
+  if (!Number.isInteger(measure) || measure < 1 || measure > MAX_MEASURES || !match) return null;
 
   const numerator = Number(match[1]);
   const denominator = Number(match[2]);
@@ -397,6 +468,7 @@ function parseCopyPosition(measureInput, divisionInput) {
 function mirrorCopiedNote(note) {
   if (note.type === "dual") {
     note.lanes = note.lanes.map(lane => laneCount - 1 - lane).sort((a, b) => a - b);
+    [note.extendLeft, note.extendRight] = [note.extendRight || 0, note.extendLeft || 0];
   } else if (note.type === "damageDiamond" || note.type === "damageCircle" || note.type === "♪" || note.type === "♬") {
     const sourceDamageLane = note.damageLane ?? Math.max(
       0,
@@ -405,7 +477,7 @@ function mirrorCopiedNote(note) {
     note.damageLane = damageLaneCount - 1 - sourceDamageLane;
   } else if (note.type === "damageLong") {
     note.points.forEach(point => {
-      point.damageLane = damageLaneCount - Number(point.width || 1) - Number(point.damageLane || 0);
+      point.damageLane = damageLaneCount - Number(point.width ?? 1) - Number(point.damageLane || 0);
       clampDamagePoint(point);
     });
   } else if (note.lane !== undefined) {
@@ -478,6 +550,21 @@ function copyMeasureRange({ mirrorHorizontally = false } = {}) {
 
   const copiedRangeLength = subtractPositions(rangeEndPosition, rangeStartPosition);
   const targetEndPosition = shiftPosition(targetStartPosition, copiedRangeLength);
+  const latestCopiedPosition = Math.max(
+    ...copiedNotes.map(note => positionToNumber(getNoteLatestPosition(note)))
+  );
+  const latestCopiedStartMeasure = Math.max(
+    ...copiedNotes.map(note => Math.floor(positionToNumber(getNoteStartPosition(note))) + 1)
+  );
+  if (
+    positionToNumber(targetEndPosition) > MAX_MEASURES ||
+    latestCopiedPosition > MAX_MEASURES ||
+    latestCopiedStartMeasure > MAX_MEASURES
+  ) {
+    copyPasteMessage.textContent = `${MAX_MEASURES}小節を超える位置にはコピーできません`;
+    return;
+  }
+
   const targetStart = positionToNumber(targetStartPosition);
   const targetEnd = positionToNumber(targetEndPosition);
   const notesToReplace = new Set(notes.filter(note => {
@@ -489,12 +576,6 @@ function copyMeasureRange({ mirrorHorizontally = false } = {}) {
   notes = notes.filter(note => !notesToReplace.has(note));
   notes.push(...copiedNotes);
 
-  const latestCopiedPosition = Math.max(
-    ...copiedNotes.map(note => positionToNumber(getNoteLatestPosition(note)))
-  );
-  const latestCopiedStartMeasure = Math.max(
-    ...copiedNotes.map(note => Math.floor(positionToNumber(getNoteStartPosition(note))) + 1)
-  );
   totalMeasures = Math.max(
     totalMeasures,
     Math.ceil(latestCopiedPosition),
@@ -555,11 +636,15 @@ function applyProjectData(data, { preserveViewport = false } = {}) {
   BPM = Number(data.BPM ?? BPM);
   timesig = Number(data.timesig ?? timesig);
   gridDivision = Number(data.gridDivision ?? gridDivision);
-  totalMeasures = Number(data.totalMeasures ?? totalMeasures);
+  const savedTotalMeasures = Number(data.totalMeasures ?? totalMeasures);
+  totalMeasures = Number.isFinite(savedTotalMeasures)
+    ? Math.max(1, Math.min(MAX_MEASURES, Math.floor(savedTotalMeasures)))
+    : totalMeasures;
   offsetMs = Number(data.offsetMs ?? offsetMs);
   notes = Array.isArray(data.notes) ? data.notes : [];
   tempoChanges = Array.isArray(data.tempoChanges) ? data.tempoChanges : [];
   stopEvents = Array.isArray(data.stopEvents) ? data.stopEvents : [];
+  extraDirectives = Array.isArray(data.extraDirectives) ? [...data.extraDirectives] : [];
 
   bpmInput.value = BPM;
   timesigInput.value = timesig;
@@ -605,16 +690,17 @@ function measureDivisionToPosition(measure, divisionText) {
   );
 }
 
-function importChartText(text) {
+function importChartText(text, { replace = false } = {}) {
   const lines = text.split("\n").map(line => line.trim()).filter(line => line);
 
   const importedNotes = [];
   const importedTempoChanges = [];
   const importedStopEvents = [];
+  const importedDirectives = [];
 
-  let importedBPM = BPM;
-  let importedTimesig = timesig;
-  let importedOffsetMs = offsetMs;
+  let importedBPM = replace ? 180 : BPM;
+  let importedTimesig = replace ? 4 : timesig;
+  let importedOffsetMs = replace ? 0 : offsetMs;
 
   for (const line of lines) {
     if (line.startsWith("#")) continue;
@@ -654,7 +740,7 @@ function importChartText(text) {
       const x = Number(parts[3]);
       importedNotes.push({
         type: parts[0] === "damageDiamond" ? "damageDiamond" : "damageCircle",
-        damageLane: Math.max(0, Math.min(damageLaneCount - 1, Math.floor(x * damageLaneCount))),
+        damageLane: Math.max(damageMinLane, Math.min(damageMaxBoundary - 1, Math.round((x * damageLaneCount - .5) * 2) / 2)),
         position: measureDivisionToPosition(parts[1], parts[2]),
         size: Number(parts[4] || 42)
       });
@@ -665,7 +751,7 @@ function importChartText(text) {
       const x = Number(parts[3]);
       importedNotes.push({
         type: parts[0],
-        damageLane: Math.max(0, Math.min(damageLaneCount - 1, Math.floor(x * damageLaneCount))),
+        damageLane: Math.max(0, Math.min(damageLaneCount - 1, Math.round((x * damageLaneCount - .5) * 2) / 2)),
         position: measureDivisionToPosition(parts[1], parts[2]),
         size: Number(parts[4] || (parts[0] === "♬" ? 48 : 42))
       });
@@ -682,6 +768,8 @@ function importChartText(text) {
       continue;
     }
 
+    if(line.startsWith("@")){importedDirectives.push(line);continue;}
+
     if (parts[0] === "damageLong") {
       const points = [];
       const stride = (parts.length - 1) % 5 === 0 ? 5 : 4;
@@ -689,8 +777,8 @@ function importChartText(text) {
         const x = Number(parts[i + 2]);
         points.push({
           position: measureDivisionToPosition(parts[i], parts[i + 1]),
-          damageLane: Math.max(0, Math.min(damageLaneCount - 1, Math.floor(x * damageLaneCount))),
-          width: Math.max(1, Math.min(10, Number(parts[i + 3] || 2))),
+          damageLane: Math.max(damageMinLane, Math.min(damageMaxBoundary, Math.round(x * damageLaneCount * 2) / 2)),
+          width: Math.max(0, Math.min(10, Number(parts[i + 3] ?? 2))),
           curve: stride === 5 ? (parts[i + 4] || "linear") : "linear"
         });
       }
@@ -714,6 +802,9 @@ function importChartText(text) {
         type: "dual",
         lanes,
         contracting: parts.includes("shrink"),
+        moving: parts.includes("move"),
+        extendLeft: Math.max(0, Math.min(3, Math.round(Number(parts.find(p => p.startsWith("extend="))?.slice(7).split("|")[0]) || 0))),
+        extendRight: Math.max(0, Math.min(3, Math.round(Number(parts.find(p => p.startsWith("extend="))?.slice(7).split("|")[1]) || 0))),
         position: measureDivisionToPosition(parts[0], parts[1])
       });
       continue;
@@ -724,8 +815,18 @@ function importChartText(text) {
         type: "long",
         lane: Number(parts[2]),
         position: measureDivisionToPosition(parts[0], parts[1]),
-        endPosition: measureDivisionToPosition(parts[4], parts[5])
+        endPosition: measureDivisionToPosition(parts[4], parts[5]),
+        modifiers: parts.slice(6)
       });
+      continue;
+    }
+
+    if(parts[2]?.includes('+')){
+      const laneTokens=parts[2].split('+').map(value=>value.trim()),lanes=[...new Set(laneTokens.map(Number))];
+      if(laneTokens.some(value=>!value)||lanes.some(lane=>!Number.isInteger(lane)||lane<0||lane>=laneCount)){
+        alert('同時押しのレーン表記が不正です: '+line);return false;
+      }
+      for(const lane of lanes)importedNotes.push({type:'tap',lane,position:measureDivisionToPosition(parts[0],parts[1])});
       continue;
     }
 
@@ -735,6 +836,14 @@ function importChartText(text) {
         lane: Number(parts[2]),
         position: measureDivisionToPosition(parts[0], parts[1])
       });
+    }
+  }
+
+  for(const note of importedNotes){
+    const position=getNoteStartPosition(note);
+    if(!position||!Number.isFinite(positionToNumber(position))||positionToNumber(position)<0||
+      (['tap','long'].includes(note.type)&&(!Number.isInteger(note.lane)||note.lane<0||note.lane>=laneCount))){
+      alert('不正なノーツが含まれているため、譜面を読み込めません。');return false;
     }
   }
 
@@ -764,7 +873,12 @@ function importChartText(text) {
     maxMeasure = Math.max(maxMeasure, event.measure);
   }
 
-  totalMeasures = Math.max(totalMeasures, maxMeasure + 1);
+  if (maxMeasure > MAX_MEASURES) {
+    alert(`${MAX_MEASURES}小節を超える譜面は読み込めません。`);
+    return false;
+  }
+
+  totalMeasures = Math.min(MAX_MEASURES, Math.max(replace ? 1 : totalMeasures, maxMeasure + 1));
 
   BPM = importedBPM;
   timesig = importedTimesig;
@@ -772,13 +886,8 @@ function importChartText(text) {
   notes = importedNotes;
   tempoChanges = importedTempoChanges;
   stopEvents = importedStopEvents;
+  extraDirectives = importedDirectives;
 
-  BPM = importedBPM;
-  timesig = importedTimesig;
-  offsetMs = importedOffsetMs;
-  notes = importedNotes;
-  tempoChanges = importedTempoChanges;
-  stopEvents = importedStopEvents;
 
   bpmInput.value = BPM;
   timesigInput.value = timesig;
@@ -788,6 +897,7 @@ function importChartText(text) {
   renderTempoChangeList();
   renderStopEventList();
   renderCanvas();
+  return true;
 }
  
 // ---- 繧ｭ繝｣繝ｳ繝舌せ謠冗判 ----
@@ -935,20 +1045,25 @@ function updateNoteOverlapWarning() {
 }
 
 function isNormalNoteToolSelected() {
-  return selectedNoteType === "tap" || selectedNoteType === "long" || selectedNoteType === "dual" || selectedNoteType === "contractDual";
+  return selectedNoteType === "tap" || selectedNoteType === "long" || selectedNoteType === "dual" || selectedNoteType === "contractDual" || selectedNoteType === "movingDual";
+}
+
+function editorLaneOrigin() {
+  return window.innerWidth / 2 - laneCount * laneWidth / 2 - editorCanvas.getBoundingClientRect().left;
 }
 
 function beginNotePartMove(e, note, part, point = null) {
   if (e.button !== 0) return;
 
   const canvasRect = editorCanvas.getBoundingClientRect();
-  const pointerX = e.clientX - canvasRect.left;
+  const pointerX = e.clientX - canvasRect.left - editorLaneOrigin();
   movingNotePart = {
     note,
     part,
     point,
     moved: false,
     initialSnapshot: serializeCurrentEditorState(),
+    damageNoteGrabOffset: pointerX / damageLaneWidth - (note.damageLane ?? note.lane * 2) - .5,
     damageLaneGrabOffset: point
       ? pointerX / damageLaneWidth - Number(point.damageLane || 0)
       : 0
@@ -962,6 +1077,7 @@ function beginNotePartMove(e, note, part, point = null) {
 function recordMovingNoteUndo() {
   if (!movingNotePart || movingNotePart.moved) return;
   pushUndoState(movingNotePart.initialSnapshot);
+  movingNotePart.moved = true;
 }
 
 function canMoveDamagePointTo(note, point, position) {
@@ -982,12 +1098,26 @@ function updateMovingNotePart(e) {
 
   const rect = editorCanvas.getBoundingClientRect();
   const y = e.clientY - rect.top + editorCanvas.scrollTop;
-  const x = e.clientX - rect.left;
+  const x = e.clientX - rect.left - editorLaneOrigin();
   const position = yToPosition(y);
   const { note, part, point } = movingNotePart;
   let changed = false;
 
-  if (part === "position" && !samePosition(note.position, position)) {
+  if (part === "dualLeft" || part === "dualRight") {
+    const left = Math.min(...note.lanes) - (note.extendLeft || 0);
+    const right = Math.max(...note.lanes) + 1 + (note.extendRight || 0);
+    const boundary = Math.round(x / laneWidth);
+    // Keep at least one real lane for input; outside endpoints snap to 1–3 lanes.
+    const nextLeft = part === "dualLeft" ? Math.max(-3, Math.min(laneCount - 1, right - 1, boundary)) : left;
+    const nextRight = part === "dualRight" ? Math.min(laneCount + 3, Math.max(1, left + 1, boundary)) : right;
+    if (left !== nextLeft || right !== nextRight) {
+      recordMovingNoteUndo();
+      note.lanes = Array.from({length: Math.min(laneCount, nextRight) - Math.max(0, nextLeft)}, (_, i) => Math.max(0, nextLeft) + i);
+      note.extendLeft = Math.max(0, -nextLeft);
+      note.extendRight = Math.max(0, nextRight - laneCount);
+      changed = true;
+    }
+  } else if (part === "position" && !samePosition(note.position, position)) {
     recordMovingNoteUndo();
     note.position = position;
     changed = true;
@@ -1015,10 +1145,10 @@ function updateMovingNotePart(e) {
     }
 
     const targetDamageLane = Math.max(
-      0,
+      damageMinLane,
       Math.min(
-        damageLaneCount - point.width,
-        Math.round(x / damageLaneWidth - movingNotePart.damageLaneGrabOffset)
+        damageMaxBoundary - point.width,
+        Math.round((x / damageLaneWidth - movingNotePart.damageLaneGrabOffset) * 2) / 2
       )
     );
     if (targetDamageLane !== point.damageLane) {
@@ -1028,6 +1158,11 @@ function updateMovingNotePart(e) {
     }
   }
 
+  if (part === "position" && ["damageCircle", "damageDiamond", "♪", "♬"].includes(note.type)) {
+    const musicNote = ["♪", "♬"].includes(note.type);
+    const target = Math.max(musicNote ? 0 : damageMinLane, Math.min(musicNote ? damageLaneCount - 1 : damageMaxBoundary - 1, Math.round((x / damageLaneWidth - movingNotePart.damageNoteGrabOffset - .5) * 2) / 2));
+    if (target !== note.damageLane) { recordMovingNoteUndo(); note.damageLane = target; changed = true; }
+  }
   if (changed) {
     movingNotePart.moved = true;
     renderNotes();
@@ -1082,9 +1217,10 @@ function drawNote(note) {
     const el = document.createElement("div");
     el.classList.add("editorNote", "musicNote");
     el.textContent = note.type;
+    el.style.fontSize = (Number(note.size || (note.type === "♬" ? 48 : 42)) * (note.type === "♪" ? 1.4 : 1.15)) + "px";
     const damageLane = note.damageLane ?? Math.max(0, Math.min(damageLaneCount - 1, note.lane * 2 + 1));
-    el.style.left = (damageLane * damageLaneWidth + damageLaneWidth / 2 - 22) + "px";
-    el.style.top = (positionToY(note.position) - 24) + "px";
+    el.style.left = (damageLane * damageLaneWidth + damageLaneWidth / 2 - 28) + "px";
+    el.style.top = (positionToY(note.position) - 32) + "px";
     el.addEventListener("mousedown", (e) => {
       if (isNormalNoteToolSelected()) return;
       beginNotePartMove(e, note, "position");
@@ -1099,14 +1235,22 @@ function drawNote(note) {
   }
 
   if (note.type === "dual") {
-    const minLane = Math.min(...note.lanes);
-    const maxLane = Math.max(...note.lanes);
+    const minLane = Math.min(...note.lanes) - (note.extendLeft || 0);
+    const maxLane = Math.max(...note.lanes) + (note.extendRight || 0);
     const el = document.createElement("div");
     el.classList.add("editorNote", "dual");
+    for (const edge of ["Left", "Right"]) {
+      const handle = document.createElement("div");
+      handle.className = "editorDualEndpoint " + edge.toLowerCase();
+      handle.title = "横にドラッグして幅を変更（外側へ最大3レーン）";
+      handle.addEventListener("mousedown", e => beginNotePartMove(e, note, "dual" + edge));
+      el.appendChild(handle);
+    }
     if (note.contracting) {
       el.classList.add("contracting");
       el.title = "縮小DUAL（画面上端では全幅、判定位置でこの幅になります）";
     }
+    if(note.moving){el.classList.add('moving');el.title='移動DUAL（反対側から平行移動し、判定線の手前で指定レーンに到着）';}
     el.style.left = (minLane * laneWidth + 5) + "px";
     el.style.width = ((maxLane - minLane + 1) * laneWidth - 10) + "px";
 
@@ -1170,8 +1314,8 @@ function drawNote(note) {
 }
 
 function getDamagePointEdges(point) {
-  const width = Math.max(1, Math.min(10, Number(point.width || 2)));
-  const leftLane = Math.max(0, Math.min(damageLaneCount - width, Number(point.damageLane || 0)));
+  const width = Math.max(0, Math.min(10, Number(point.width ?? 2)));
+  const leftLane = Math.max(damageMinLane, Math.min(damageMaxBoundary - width, Number(point.damageLane || 0)));
   const left = leftLane * damageLaneWidth;
   const right = (leftLane + width) * damageLaneWidth;
 
@@ -1181,52 +1325,6 @@ function getDamagePointEdges(point) {
     center: (left + right) / 2,
     y: positionToY(point.position)
   };
-}
-
-let editorDamageMarbleFilterCount = 0;
-
-function addEditorDamageMarbleFilter(svg) {
-  const svgNs = "http://www.w3.org/2000/svg";
-  const filterId = `editorDamageMarble-${++editorDamageMarbleFilterCount}`;
-  const defs = document.createElementNS(svgNs, "defs");
-  const filter = document.createElementNS(svgNs, "filter");
-  filter.id = filterId;
-  filter.setAttribute("x", "-25%");
-  filter.setAttribute("y", "-25%");
-  filter.setAttribute("width", "150%");
-  filter.setAttribute("height", "150%");
-
-  const turbulence = document.createElementNS(svgNs, "feTurbulence");
-  turbulence.setAttribute("type", "fractalNoise");
-  turbulence.setAttribute("baseFrequency", "0.012 0.045");
-  turbulence.setAttribute("numOctaves", "3");
-  turbulence.setAttribute("seed", String(editorDamageMarbleFilterCount));
-  turbulence.setAttribute("result", "noise");
-
-  const color = document.createElementNS(svgNs, "feColorMatrix");
-  color.setAttribute("in", "noise");
-  color.setAttribute("type", "matrix");
-  color.setAttribute(
-    "values",
-    "1.15 0 0 0 0.18  0 0.28 0 0 0.01  0 0 1.45 0 0.28  0 0 0 1 0"
-  );
-  color.setAttribute("result", "purpleNoise");
-
-  const mask = document.createElementNS(svgNs, "feComposite");
-  mask.setAttribute("in", "purpleNoise");
-  mask.setAttribute("in2", "SourceGraphic");
-  mask.setAttribute("operator", "in");
-  mask.setAttribute("result", "marble");
-
-  const blend = document.createElementNS(svgNs, "feBlend");
-  blend.setAttribute("in", "SourceGraphic");
-  blend.setAttribute("in2", "marble");
-  blend.setAttribute("mode", "screen");
-
-  filter.append(turbulence, color, mask, blend);
-  defs.appendChild(filter);
-  svg.appendChild(defs);
-  return filterId;
 }
 
 function drawDamageLong(note) {
@@ -1240,8 +1338,6 @@ function drawDamageLong(note) {
   svg.setAttribute("height", getChartVisualMetrics().totalHeight + 40);
 
   const polygon = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
-  const marbleFilterId = addEditorDamageMarbleFilter(svg);
-  polygon.setAttribute("filter", `url(#${marbleFilterId})`);
   const polygonPoints = [
     ...edgePoints.map(point => `${point.left},${point.y}`),
     ...edgePoints.slice().reverse().map(point => `${point.right},${point.y}`)
@@ -1260,9 +1356,9 @@ function drawDamageLong(note) {
     const edges = handleEdges[i];
     const handle = document.createElement("div");
     handle.classList.add("editorDamageLongPoint");
-    handle.style.left = edges.left + "px";
+    handle.style.left = (edges.left - (point.width === 0 ? 12 : 0)) + "px";
     handle.style.top = (edges.y - 6) + "px";
-    handle.style.width = (edges.right - edges.left) + "px";
+    handle.style.width = (point.width === 0 ? 24 : edges.right - edges.left) + "px";
     handle.title = "width " + point.width;
 
     if (activeDamagePointMenu?.note === note && activeDamagePointMenu?.point === point) {
@@ -1332,7 +1428,7 @@ function drawDamageLong(note) {
 
       const handleRect = handle.getBoundingClientRect();
       const localX = e.clientX - handleRect.left;
-      const edgeGrabWidth = Math.min(10, handleRect.width / 2);
+      const edgeGrabWidth = Math.min(6, handleRect.width / 3);
 
       e.stopPropagation();
       e.preventDefault();
@@ -1442,7 +1538,7 @@ function addNote(position, lane, damageLane = null) {
     renderNotes();
   }
 
-  if (selectedNoteType === "dual" || selectedNoteType === "contractDual") {
+  if (selectedNoteType === "dual" || selectedNoteType === "contractDual" || selectedNoteType === "movingDual") {
     if (selectedDualLanes.length < 1) {
       alert("DUALノーツのレーンを1つ以上選択してください");
       return;
@@ -1452,10 +1548,12 @@ function addNote(position, lane, damageLane = null) {
 
     const lanes = [...new Set(selectedDualLanes)].sort((a, b) => a - b);
     const contracting = selectedNoteType === "contractDual";
+    const moving = selectedNoteType === "movingDual";
 
     const existing = notes.find(n =>
       n.type === "dual" &&
       Boolean(n.contracting) === contracting &&
+      Boolean(n.moving) === moving &&
       samePosition(n.position, position) &&
       n.lanes.length === lanes.length &&
       n.lanes.every((existingLane, index) => existingLane === lanes[index])
@@ -1470,6 +1568,7 @@ function addNote(position, lane, damageLane = null) {
       type: "dual",
       lanes,
       contracting,
+      moving,
       position: position
     });
     renderNotes();
@@ -1523,7 +1622,7 @@ function addDamageLongPoint(position, damageLane, x, y) {
     const edges = getDamagePointEdges(point);
     if (x >= edges.left && x <= edges.right && Math.abs(y - edges.y) <= 14) {
       point.width = getDamageWidth();
-      point.damageLane = Math.max(0, Math.min(damageLaneCount - point.width, damageLane));
+      point.damageLane = Math.max(damageMinLane, Math.min(damageMaxBoundary - point.width, damageLane));
       renderNotes();
       return;
     }
@@ -1540,11 +1639,11 @@ editorCanvas.addEventListener("mousedown", (e) => {
   const rect = editorCanvas.getBoundingClientRect();
   const scrollTop = editorCanvas.scrollTop;
   const y = e.clientY - rect.top + scrollTop;
-  const x = e.clientX - rect.left;
+  const x = e.clientX - rect.left - editorLaneOrigin();
 
   const lane = Math.floor(x / laneWidth);
-  if (lane < 0 || lane >= laneCount) return;
-  const damageLane = Math.max(0, Math.min(damageLaneCount - 1, Math.floor(x / damageLaneWidth)));
+  if ((lane < 0 || lane >= laneCount) && !["damageCircle", "damageDiamond", "damageLong", "damagePoint"].includes(selectedNoteType)) return;
+  const damageLane = getDamageLaneAtX(x);
 
   const position = yToPosition(y);
 
@@ -1592,16 +1691,16 @@ editorCanvas.addEventListener("mousemove", (e) => {
 
   if (resizingDamagePoint) {
     const rect = editorCanvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const boundary = Math.max(0, Math.min(damageLaneCount, Math.round(x / damageLaneWidth)));
+    const x = e.clientX - rect.left - editorLaneOrigin();
+    const boundary = Math.max(damageMinLane, Math.min(damageMaxBoundary, Math.round(x / damageLaneWidth * 2) / 2));
     const { point, edge, fixedLeft, fixedRight } = resizingDamagePoint;
 
     if (edge === "left") {
-      const newLeft = Math.max(0, Math.min(fixedRight - 1, boundary));
+      const newLeft = Math.max(damageMinLane, Math.min(fixedRight, boundary));
       point.damageLane = newLeft;
       point.width = fixedRight - newLeft;
     } else {
-      const newRight = Math.max(fixedLeft + 1, Math.min(damageLaneCount, boundary));
+      const newRight = Math.max(fixedLeft, Math.min(damageMaxBoundary, boundary));
       point.damageLane = fixedLeft;
       point.width = newRight - fixedLeft;
     }
@@ -1621,8 +1720,8 @@ editorCanvas.addEventListener("mousemove", (e) => {
   if (comparePosition(position, dragStartPosition) > 0) {
     if (dragNote.type === "damageLong") {
       const rect = editorCanvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const damageLane = Math.max(0, Math.min(damageLaneCount - 1, Math.floor(x / damageLaneWidth)));
+      const x = e.clientX - rect.left - editorLaneOrigin();
+      const damageLane = getDamageLaneAtX(x);
       dragNote.points[1] = makeDamagePoint(position, damageLane);
     } else {
       dragNote.endPosition = position;
@@ -1662,16 +1761,20 @@ window.addEventListener("mouseup", () => {
   resizingDamagePoint = null;
 });
 
+window.addEventListener("mousemove", e => {
+  if (movingNotePart && !editorCanvas.contains(e.target)) updateMovingNotePart(e);
+});
+
 editorCanvas.addEventListener("contextmenu", (e) => {
   e.preventDefault();
 
   const rect = editorCanvas.getBoundingClientRect();
   const scrollTop = editorCanvas.scrollTop;
   const y = e.clientY - rect.top + scrollTop;
-  const x = e.clientX - rect.left;
+  const x = e.clientX - rect.left - editorLaneOrigin();
 
   const lane = Math.floor(x / laneWidth);
-  const damageLane = Math.max(0, Math.min(damageLaneCount - 1, Math.floor(x / damageLaneWidth)));
+  const damageLane = getDamageLaneAtX(x);
   const position = yToPosition(y);
   const clickValue = positionToNumber(position);
   const tolerance = 0.5 / (timesig * gridDivision);
@@ -1709,7 +1812,7 @@ document.querySelectorAll(".noteTypeBtn").forEach(btn => {
     document.querySelectorAll(".noteTypeBtn").forEach(b => b.classList.remove("selected"));
     btn.classList.add("selected");
     document.getElementById("dualLaneGroup").style.display =
-      selectedNoteType === "dual" || selectedNoteType === "contractDual" ? "block" : "none";
+      selectedNoteType === "dual" || selectedNoteType === "contractDual" || selectedNoteType === "movingDual" ? "block" : "none";
   });
 });
 
@@ -1736,6 +1839,7 @@ document.getElementById("addTempoChange").addEventListener("click", () => {
 function renderTempoChangeList() {
   const list = document.getElementById("tempoChangeList");
   list.innerHTML = "";
+  document.getElementById("tempoChangeCount").textContent = `（${tempoChanges.length}件）`;
 
   tempoChanges.forEach((tc, i) => {
     const item = document.createElement("div");
@@ -1827,10 +1931,12 @@ function renderTempoChangeList() {
 }
 
 document.getElementById("addStopEvent").addEventListener("click", () => {
+  const viewportAnchor = captureEditorViewport();
   pushUndoState();
   stopEvents.push({ measure: 2, division: "0/1", duration: "1/8" });
   renderStopEventList();
   renderCanvas();
+  restoreEditorViewport(viewportAnchor);
 });
 
 function renderStopEventList() {
@@ -1877,10 +1983,12 @@ function renderStopEventList() {
     deleteButton.textContent = "削除";
     deleteButton.className = "tempoDeleteBtn";
     deleteButton.addEventListener("click", () => {
+      const viewportAnchor = captureEditorViewport();
       pushUndoState();
       stopEvents.splice(index, 1);
       renderStopEventList();
       renderCanvas();
+      restoreEditorViewport(viewportAnchor);
     });
 
     item.append("小節", measureInput, "位置", divisionInput, "長さ", durationInput, deleteButton);
@@ -1890,10 +1998,12 @@ function renderStopEventList() {
 
 // ---- 髻ｳ貅・----
 document.getElementById("audioFile").addEventListener("change", async (e) => {
+  cancelLibraryLoad();
   const file = e.target.files[0];
   if (!file) return;
 
   audioContext = new AudioContext();
+  createNoteSoundMasterGain();
   const arrayBuffer = await file.arrayBuffer();
   audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
 
@@ -1954,7 +2064,7 @@ async function loadDualSound() {
   return dualSoundLoadPromise;
 }
 
-function scheduleNoteSounds(startMusicMs, chartStartContextTime) {
+function scheduleNoteSounds(startMusicMs, chartStartContextTime, playbackRate = 1) {
   if (!audioContext) return;
 
   for (const note of notes) {
@@ -1969,15 +2079,12 @@ function scheduleNoteSounds(startMusicMs, chartStartContextTime) {
     if (!soundBuffer) continue;
 
     const source = audioContext.createBufferSource();
-    const gain = audioContext.createGain();
     source.buffer = soundBuffer;
-    gain.gain.value = editorNoteSoundGain;
-    source.connect(gain);
-    gain.connect(audioContext.destination);
+    source.connect(noteSoundMasterGain || audioContext.destination);
     scheduledNoteSoundSources.add(source);
     source.onended = () => scheduledNoteSoundSources.delete(source);
 
-    const delaySec = Math.max(0, noteMusicMs - startMusicMs) / 1000;
+    const delaySec = Math.max(0, noteMusicMs - startMusicMs) / (1000 * playbackRate);
     source.start(chartStartContextTime + delaySec);
   }
 }
@@ -2110,6 +2217,8 @@ playButton.addEventListener("click", async () => {
 
   await Promise.all([loadNoteSound(), loadDualSound()]);
 
+  const playbackRate = playbackRateInput.value === "0.5" ? 0.5 : 1;
+  playbackRateInput.disabled = true;
   isPlaying = true;
 
   const judgeYInCanvas = editorCanvas.scrollTop + editorCanvas.clientHeight - 60;
@@ -2117,33 +2226,27 @@ playButton.addEventListener("click", async () => {
 
   const startMusicMs = getMusicMsFromPosition(currentPosition);
   const playbackOffsetMs = Number(offsetMs) || 0;
-  const positiveOffsetDelayMs = Math.max(0, playbackOffsetMs);
-  const startAudioMs = playbackOffsetMs > 0 ? startMusicMs : startMusicMs + playbackOffsetMs;
+  const startAudioMs = startMusicMs + playbackOffsetMs;
   const startSec = Math.max(0, startAudioMs / 1000);
   const audioDelaySec = Math.max(0, -startAudioMs / 1000);
 
   audioSource = audioContext.createBufferSource();
   audioSource.buffer = audioBuffer;
+  audioSource.playbackRate.value = playbackRate;
   audioSource.connect(audioContext.destination);
-  // 負のオフセットでは譜面を先行させ、必要な時間だけ音源開始を待つ。
-  // 正のオフセットでは音源を先へシークせず、譜面スクロールの開始を待つ。
-  audioSource.start(audioContext.currentTime + audioDelaySec, startSec);
-
+  // Seek to the displayed chart time plus offset; delay audio only before time zero.
+  const playbackStartTime = audioContext.currentTime;
+  audioSource.start(playbackStartTime + audioDelaySec / playbackRate, startSec);
   audioSource.onended = () => {
-    if (!isPlaying) return;
-
-    if (positiveOffsetDelayMs > 0) {
-      playbackEndTimer = setTimeout(stopPlayback, positiveOffsetDelayMs);
-    } else {
-      stopPlayback();
-    }
+    if (isPlaying) stopPlayback();
   };
 
-  playStartTime = audioContext.currentTime;
+  playStartTime = playbackStartTime;
   playStartMs = startAudioMs;
   scheduleNoteSounds(
     startMusicMs,
-    playStartTime + positiveOffsetDelayMs / 1000
+    playStartTime,
+    playbackRate
   );
 
   playButton.textContent = "蜀咲函荳ｭ";
@@ -2152,14 +2255,12 @@ playButton.addEventListener("click", async () => {
   function updatePlayback() {
     if (!isPlaying) return;
 
-    const elapsed = (audioContext.currentTime - playStartTime) * 1000;
+    const elapsed = (audioContext.currentTime - playStartTime) * 1000 * playbackRate;
     const currentAudioMs = playStartMs + elapsed;
 
     currentTimeEl.textContent = msToTime(Math.max(0, currentAudioMs));
 
-    const currentMusicMs = playbackOffsetMs > 0
-      ? startMusicMs + Math.max(0, elapsed - positiveOffsetDelayMs)
-      : currentAudioMs - playbackOffsetMs;
+    const currentMusicMs = startMusicMs + elapsed;
     const currentPosition = getPositionFromMusicMs(currentMusicMs);
     const noteY = positionToY(currentPosition);
     const targetScrollTop = noteY - editorCanvas.clientHeight + 60;
@@ -2178,6 +2279,7 @@ stopButton.addEventListener("click", stopPlayback);
 function stopPlayback() {
   if (!isPlaying) return;
   isPlaying = false;
+  playbackRateInput.disabled = false;
 
   if (audioSource) {
     try {
@@ -2226,6 +2328,7 @@ document.getElementById("exportButton").addEventListener("click", () => {
   lines.push(`@bpm,${BPM}`);
   lines.push(`@timesig,${timesig}`);
   lines.push(`@offset,${offsetMs}`);
+  lines.push(...extraDirectives);
 
   for (let tc of sortedTempoChanges) {
     lines.push(`@tempo,${tc.measure},${normalizeTempoDivision(tc.division)},${tc.bpm},${tc.timesig}`);
@@ -2245,20 +2348,20 @@ document.getElementById("exportButton").addEventListener("click", () => {
     if (note.type === "long") {
       const start = positionToMeasureDivision(note.position);
       const end = positionToMeasureDivision(note.endPosition);
-      lines.push(`${start.measure},${start.numerator}/${start.denominator},${note.lane},long,${end.measure},${end.numerator}/${end.denominator}`);
+      lines.push(`${start.measure},${start.numerator}/${start.denominator},${note.lane},long,${end.measure},${end.numerator}/${end.denominator}${note.modifiers?.length ? "," + note.modifiers.join(",") : ""}`);
     }
 
     if (note.type === "dual") {
       const { measure, numerator, denominator } = positionToMeasureDivision(note.position);
       const laneStr = note.lanes.join("|");
-      lines.push(`${measure},${numerator}/${denominator},[${laneStr}],dual${note.contracting ? ",shrink" : ""}`);
+      lines.push(`${measure},${numerator}/${denominator},[${laneStr}],dual${note.contracting ? ",shrink" : ""}${note.moving ? ",move" : ""}${note.extendLeft || note.extendRight ? `,extend=${note.extendLeft || 0}|${note.extendRight || 0}` : ""}`);
     }
 
     if (note.type === "damageDiamond" || note.type === "damageCircle") {
       const { measure, numerator, denominator } = positionToMeasureDivision(note.position);
       const damageLane = note.damageLane ?? Math.max(0, Math.min(damageLaneCount - 1, note.lane * 2 + 1));
       const type = note.type === "damageDiamond" ? "damageDiamond" : "damageCircle";
-      lines.push(`${type},${measure},${numerator}/${denominator},${getDamageX(damageLane)},42`);
+      lines.push(`${type},${measure},${numerator}/${denominator},${getDamageX(damageLane)},${Number(note.size || 42)}`);
     }
 
     if (note.type === "♪" || note.type === "♬") {
@@ -2277,7 +2380,7 @@ document.getElementById("exportButton").addEventListener("click", () => {
             measure,
             `${numerator}/${denominator}`,
             getDamageLeftX(point.damageLane),
-            Math.max(1, Math.min(10, Number(point.width || 2))),
+            Math.max(0, Math.min(10, Number(point.width ?? 2))),
             point.curve || "linear"
           ];
         });
@@ -2385,6 +2488,7 @@ deleteProjectButton.addEventListener("click", () => {
 });
 
 importChartFile.addEventListener("change", async (e) => {
+  cancelLibraryLoad();
   const file = e.target.files[0];
   if (!file) return;
 
@@ -2395,9 +2499,8 @@ importChartFile.addEventListener("change", async (e) => {
 
   const text = await file.text();
   pushUndoState();
-  importChartText(text);
-
-  saveNameInput.value = file.name.replace(/\.[^/.]+$/, "");
+  const imported = importChartText(text);
+  if (imported) saveNameInput.value = file.name.replace(/\.[^/.]+$/, "");
   importChartFile.value = "";
 });
 
@@ -2415,3 +2518,60 @@ refreshSavedProjectSelect();
 updateAutoSaveRestoreButton();
 setInterval(autoSaveProject, AUTO_SAVE_INTERVAL_MS);
 init();
+
+// ---- Shipped chart library ----
+const librarySongSelect=document.getElementById('librarySongSelect');
+const libraryChartSelect=document.getElementById('libraryChartSelect');
+const libraryReloadButton=document.getElementById('libraryReloadButton');
+const libraryLoadStatus=document.getElementById('libraryLoadStatus');
+let librarySongs=[],libraryLoadToken=0,libraryAbort=null;
+function libraryStatus(text,error=false){libraryLoadStatus.textContent=text;libraryLoadStatus.dataset.error=String(error);}
+function cancelLibraryLoad(){libraryLoadToken++;libraryAbort?.abort();libraryAbort=null;document.getElementById('chartLibrarySection').setAttribute('aria-busy','false');}
+function libraryOption(select,value,text){const option=document.createElement('option');option.value=value;option.textContent=text;select.appendChild(option);}
+async function initializeChartLibrary(){
+  librarySongSelect.disabled=true;libraryReloadButton.disabled=true;
+  try{
+    const result=await globalThis.ChartLibrary.catalog();librarySongs=result.songs;
+    librarySongSelect.replaceChildren();libraryOption(librarySongSelect,'','楽曲を選択');
+    for(const song of librarySongs)libraryOption(librarySongSelect,song.id,song.title+' ['+song.id+']');
+    librarySongSelect.disabled=false;
+    libraryStatus(result.failed?result.failed+'曲の情報を読み込めませんでした。ほかの楽曲は選択できます。':'楽曲と難易度を選ぶと、譜面と音源を自動で読み込みます。',result.failed>0);
+  }catch(error){librarySongSelect.replaceChildren();libraryOption(librarySongSelect,'','楽曲一覧を取得できません');libraryReloadButton.disabled=false;libraryStatus('一覧の読み込みに失敗しました。「再読み込み」で再試行できます。',true);console.error(error);}
+}
+function selectLibrarySong(){
+  cancelLibraryLoad();libraryChartSelect.replaceChildren();libraryOption(libraryChartSelect,'','難易度を選択');
+  const song=librarySongs.find(item=>item.id===librarySongSelect.value);
+  libraryChartSelect.disabled=!song;libraryReloadButton.disabled=true;
+  if(!song){libraryStatus('楽曲を選択してください。');return;}
+  for(const [index,chart]of song.charts.entries()){
+    const difficulty=chart.displayDifficulty||chart.difficulty||chart.file;
+    const level=Number(chart.level),levelText=Number.isFinite(level)&&chart.level!==null?' Lv.'+(level%1>=.699?Math.floor(level)+'+':Math.floor(level)):'';
+    libraryOption(libraryChartSelect,String(index),difficulty+levelText);
+  }
+  libraryStatus('難易度を選択してください。');
+}
+async function loadLibraryChart(){
+  const song=librarySongs.find(item=>item.id===librarySongSelect.value),index=Number(libraryChartSelect.value);
+  if(!song||libraryChartSelect.value===''||!song.charts[index])return;
+  cancelLibraryLoad();const token=libraryLoadToken;libraryAbort=new AbortController();
+  const chart=song.charts[index];libraryReloadButton.disabled=true;
+  document.getElementById('chartLibrarySection').setAttribute('aria-busy','true');
+  libraryStatus('譜面と音源を読み込み中…');stopPlayback();
+  try{
+    if(!audioContext){audioContext=new (window.AudioContext||window.webkitAudioContext)();createNoteSoundMasterGain();}
+    const loaded=await globalThis.ChartLibrary.load(song,chart,audioContext,{signal:libraryAbort.signal});
+    if(token!==libraryLoadToken)return;
+    pushUndoState();if(!importChartText(loaded.text,{replace:true}))throw Error('譜面を読み込めませんでした。');
+    audioBuffer=loaded.buffer;audioControls.style.display='flex';playStartMs=0;currentTimeEl.textContent='0:00';
+    document.getElementById('audioFile').value='';importChartFile.value='';
+    const name=song.id+'_'+chart.file.replace(/\.[^/.]+$/,'');saveNameInput.value=name;document.getElementById('exportFileNameInput').value=name;
+    document.getElementById('editorWrapper').scrollTop=0;editorCanvas.scrollTop=0;
+    loadNoteSound();loadDualSound();
+    libraryStatus(song.title+' / '+(chart.displayDifficulty||chart.difficulty)+' を読み込みました。'+(extraDirectives.length?' 速度変化等の記述は保持されます（プレビューでは未反映）。':''));
+  }catch(error){if(token!==libraryLoadToken||error.name==='AbortError')return;libraryStatus('読み込みに失敗しました。編集中の譜面と音源は保持されています。再読み込みしてください。',true);console.error(error);}
+  finally{if(token===libraryLoadToken){libraryAbort=null;libraryReloadButton.disabled=false;document.getElementById('chartLibrarySection').setAttribute('aria-busy','false');}}
+}
+librarySongSelect.addEventListener('change',selectLibrarySong);
+libraryChartSelect.addEventListener('change',loadLibraryChart);
+libraryReloadButton.addEventListener('click',()=>librarySongs.length?loadLibraryChart():initializeChartLibrary());
+initializeChartLibrary();

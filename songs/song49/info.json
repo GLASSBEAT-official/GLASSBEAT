@@ -1,0 +1,6 @@
+{
+  "title": "Raintain",
+  "artist": "SOUND SOULER",
+   "background":"background.png",
+  "charts":[{"difficulty": "BASIC","level": 6,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 10.2, "file": "expert.txt" }]
+}

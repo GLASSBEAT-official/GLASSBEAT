@@ -1,0 +1,6 @@
+{
+  "title": "bloomist maiden",
+  "artist": "mya（feat.小麦六花）",
+   "background":"background.png",
+  "charts":[{"difficulty": "BASIC","level": 7.5,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 11.3, "file": "expert.txt" }]
+}

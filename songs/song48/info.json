@@ -1,0 +1,13 @@
+{
+  "challengeChart": { "file": "challenge.txt" },
+  "title": "Its Driving Me Crazy",
+  "artist": "Supire",
+   "background":"background.png",
+  "charts":[{"difficulty": "BASIC","level": 8.7,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 13.1, "file": "expert.txt" }],
+    "achievementTitles": [
+  {
+    "id": "song48achieve",
+    "name": "Already Insane",
+    "difficulty": ["BASIC", "EXPERT"],
+    "condition": "fc"
+  }]}

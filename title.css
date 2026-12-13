@@ -478,3 +478,5 @@ body.boss3DifficultySelecting #menuButton {
 .hidden {
   display: none !important;
 }
+
+body:not(.chaosAwakensIntro) #chaosAwakensText,#chaosAwakensText[hidden]{display:none}
