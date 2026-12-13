@@ -1,6 +1,6 @@
 @bpm,125
 @timesig,2
-@offset,6700
+@offset,6725
 @initialspeed,0.7
 @tempo,2,0/1,125,4
 @tempo,7,0/1,125,2
