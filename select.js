@@ -116,7 +116,6 @@ document.addEventListener("keydown", event => {
 
 // Chapter 6のテスト用。ミッション以外のスコアやストーリー進行は保持する。
 document.addEventListener("keydown", event => {
-  if (globalThis.Chapter6Access && !globalThis.Chapter6Access.debug) return;
   if (!event.ctrlKey || !event.shiftKey || event.code !== "KeyR"
       || mapSelectMode || folders[selectedFolderIndex]?.id !== "chapter6") return;
   event.preventDefault();
@@ -157,6 +156,7 @@ document.addEventListener("keydown", event => {
 });
 
 function isFolderLocked(folder) {
+  if(folder?.id === "chapter6")return true;
   if(globalThis.DeveloperUnlock?.enabled())return false;
   // Published Chapter 6 requires rate 100 or higher.
   const chapter6RateGateEnabled = true;
@@ -167,6 +167,7 @@ function isFolderLocked(folder) {
 }
 
 function showChapterFolderUnlockMessage(button) {
+  location.href="chapter6-maintenance.html";return;
   let message = document.getElementById("chapterFolderUnlockMessage");
   if (!message) {
     message = document.createElement("div");
@@ -176,7 +177,7 @@ function showChapterFolderUnlockMessage(button) {
     document.body.appendChild(message);
   }
 
-  message.textContent = "レート100以上で解禁";
+  message.textContent = "chapter6は現在メンテナンス中です";
   const rect = button.getBoundingClientRect();
   message.style.right = `${window.innerWidth - rect.left + 10}px`;
   message.style.top = `${rect.top + rect.height / 2}px`;
@@ -1053,7 +1054,7 @@ function renderFolderButtons() {
     if (index === selectedFolderIndex && !locked) btn.classList.add("selected");
     if (locked) {
       btn.classList.add("chapterLocked");
-      btn.setAttribute("aria-label", `${folder.name}、レート100以上で解禁`);
+      btn.setAttribute("aria-label", `${folder.name}、chapter6は現在メンテナンス中です`);
       btn.setAttribute("aria-disabled", "true");
       btn.innerHTML = `<span class="folderButtonLockIcon" aria-hidden="true">🔒</span>`;
     } else {

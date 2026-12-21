@@ -1,6 +1,6 @@
 @bpm,180
 @timesig,4
-@offset,0
+@offset,20
 
 2,0/1,[1|2|3],dual
 2,1/8,0

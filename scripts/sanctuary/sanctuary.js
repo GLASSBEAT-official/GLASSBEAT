@@ -382,7 +382,6 @@ function resetSanctuaryTestCheckpoint() {
 
 }
 document.addEventListener('keydown', event => {
-  if (globalThis.Chapter6Access&&!globalThis.Chapter6Access.debug) return;
   if (!event.ctrlKey || !event.shiftKey || event.code !== 'KeyR') return;
   event.preventDefault();event.stopImmediatePropagation();
   if (!event.repeat) {

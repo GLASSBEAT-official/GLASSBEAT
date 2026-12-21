@@ -5340,6 +5340,7 @@ function getCurrentPartnerId() {
 }
 
 function isEpisodeUnlocked(episode, previousEpisode = null) {
+  if(episode.id?.startsWith("chapter6_"))return false;
   if(globalThis.DeveloperUnlock?.enabled())return true;
   if(episode.id?.startsWith('chapter6_')&&globalThis.Chapter6Access&&!globalThis.Chapter6Access.allowed(getSaveData()))return false;
   if (!episode.unlock) return true;
@@ -5440,7 +5441,7 @@ function renderChapters() {
     }
 
     button.addEventListener("click", () => {
-      if(rateLocked){document.getElementById('lockedStoryMessage').textContent='レート100以上で解禁';document.getElementById('lockedStoryMessage').classList.add('visible');return;}
+      if(rateLocked){location.href='chapter6-maintenance.html';return;}
       clearLockedStoryMessage();
       currentChapterIndex = index;
       localStorage.setItem(LAST_STORY_CHAPTER_KEY, String(currentChapterIndex));
@@ -6771,7 +6772,7 @@ renderChapters();
 renderEpisodes();
 updateChapterBackground();
 
-if(requestedEpisodeId?.startsWith('chapter6_')&&globalThis.Chapter6Access&&!globalThis.Chapter6Access.allowed(getSaveData())){location.replace('select.html?chapter6Locked=1');}
+if(requestedEpisodeId?.startsWith('chapter6_')&&globalThis.Chapter6Access&&!globalThis.Chapter6Access.allowed(getSaveData())){location.replace('chapter6-maintenance.html');}
 else if (requestedEpisodeId) {
   let requestedChapterIndex = -1;
   let requestedEpisodeIndex = -1;

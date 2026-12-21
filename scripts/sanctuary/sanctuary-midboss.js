@@ -106,7 +106,7 @@
   challenge.addEventListener('click',startPerformance);
   window.addEventListener('keydown',event=>{
     // 楽曲実装前の演出確認専用。実際のプレイやスコアは生成しない。
-    if((!root.Chapter6Access||root.Chapter6Access.debug)&&event.ctrlKey&&event.shiftKey&&event.code==='Enter'&&!event.repeat&&active&&phase==='waiting'){
+    if(event.ctrlKey&&event.shiftKey&&event.code==='Enter'&&!event.repeat&&active&&phase==='waiting'){
       event.preventDefault();event.stopImmediatePropagation();completePerformance();
     }
   },true);

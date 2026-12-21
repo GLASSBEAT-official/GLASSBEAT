@@ -8058,13 +8058,18 @@ function triggerSong35FinalPuzzle(currentMs) {
 
 // TODO(boss4): boss4完成後、Ctrl+Shift+C の演出確認ショートカットを削除する。
 window.addEventListener("keydown", event => {
-  if((!globalThis.Chapter6Access||globalThis.Chapter6Access.debug)&&event.ctrlKey&&event.shiftKey&&event.code==='KeyS'){
+  if(event.ctrlKey&&event.shiftKey&&event.code==='KeyS'){
     event.preventDefault();event.stopImmediatePropagation();
     if(!event.repeat)pauseGameplay(true);
     return;
   }
   if(boss6PreviewActive){event.preventDefault();event.stopImmediatePropagation();return;}
-  if((!globalThis.Chapter6Access||globalThis.Chapter6Access.debug)&&currentSong==='song54'&&event.ctrlKey&&event.shiftKey&&event.code==='KeyC'){
+  if(event.ctrlKey&&event.shiftKey&&!event.altKey&&(event.code==='Enter'||event.code==='NumpadEnter')){
+    event.preventDefault();event.stopImmediatePropagation();
+    if(!event.repeat)debugForceClear();
+    return;
+  }
+  if(currentSong==='song54'&&event.ctrlKey&&event.shiftKey&&event.code==='KeyC'){
     event.preventDefault();event.stopImmediatePropagation();
     if(!event.repeat)debugReplayBoss6FromF13();
     return;
@@ -8151,6 +8156,7 @@ function updateSong35LightLines(currentMs) {
 
 // ---- 起動 ----
 async function startGame() {
+  if(globalThis.Chapter6Access?.isSong(currentSong)){location.replace("chapter6-maintenance.html");return;}
   if(await loadSongInfo()===false)return;
   await Promise.all([loadTitleDefinitions(),loadRateSongCatalog()]);
 
@@ -8487,6 +8493,12 @@ function debugForceClear() {
     return;
   }
 
+  if (currentSong === 'song54') {
+    if (boss6TrialMode) beginBoss6TrialPreview();
+    else debugReplayBoss6FromF13();
+    return;
+  }
+
   if (bulletChallenge) {
     for (const note of notes) {
       releaseNoteElement(note);
@@ -8532,7 +8544,7 @@ function debugForceClear() {
 }
 
 document.addEventListener("keydown", (e) => {
-  if ((!globalThis.Chapter6Access || globalThis.Chapter6Access.debug) && e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "c") {
+  if (e.ctrlKey && e.shiftKey && !e.repeat && e.key.toLowerCase() === "c") {
     e.preventDefault();
     debugForceClear();
   }

@@ -693,7 +693,7 @@
     root.SanctuaryAudio?.setNight?.(false);root.SanctuaryMural.open();return true;
   }
   document.addEventListener('keydown',event=>{
-    if((!root.Chapter6Access||root.Chapter6Access.debug)&&event.ctrlKey&&event.shiftKey&&event.code==='KeyO'&&!event.repeat){
+    if(event.ctrlKey&&event.shiftKey&&event.code==='KeyO'&&!event.repeat){
       const room=root.document.getElementById('roomView');
       if(room&&!room.hidden&&room.dataset?.room==='2'&&root.SanctuaryIsabelPuzzle?.resetPractice?.()){event.preventDefault();return;}
       if(root.SanctuarySecurity?.resetBeforeBetrayal?.()||root.SanctuaryGuardian?.resetBeforeEntrance?.()||root.SanctuaryGlassLab?.resetBeforeModel?.()||resetAfterWatch())event.preventDefault();
