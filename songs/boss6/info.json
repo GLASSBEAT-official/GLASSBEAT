@@ -1,12 +1,12 @@
 {
-  "title": "Paranoia Abyss",
-  "artist": "Lusumi",
+  "title": "Eventual War",
+  "artist": "Falln Leav",
    "background":"background.png",
-  "charts":[{"difficulty": "BASIC","level": 10.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 13.8, "file": "expert.txt" }, { "difficulty": "FRACTURE", "displayDifficulty": "ECLIPSE", "level": 15.8, "file": "eclipse.txt" }],
+  "charts":[{"difficulty": "BASIC","level": 10.3,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 13.8, "file": "expert.txt" }, { "difficulty": "FRACTURE", "displayDifficulty": "ECLIPSE", "level": 15.8, "file": "eclipse.txt" }],
   "achievementTitles": [
   {
     "id": "boss6achieve0",
-    "name": "Into the Abyss",
+    "name": "Point of No Return",
     "difficulty": ["BASIC", "EXPERT","ECLIPSE"],
     "condition": "play"
   },
@@ -30,7 +30,7 @@
   },
   {
     "id": "boss6achieve4",
-    "name": "ØMNIPARANØIA",
+    "name": "ØMNIESCHATØN",
     "difficulty": "ECLIPSE",
     "condition": "ap"
   }

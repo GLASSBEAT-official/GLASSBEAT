@@ -9,6 +9,8 @@ const selectableChallenge = params.get("challenge") === "1";
 const boss6TrialRequested=params.get('boss6Trial')==='1';
 const boss6TrialState=globalThis.Boss6Trial?.current(params,currentSong,currentDifficulty);
 const boss6TrialMode=Boolean(boss6TrialState);
+// Archived choreography: keep reusable routines, but detach them from the replacement song.
+const boss6LegacyEffectsEnabled=false;
 let boss6TrialFailed=false;
 let trialBoundaryStartedAt=null,trialBoundaryLastJudgedAt=null;
 let boss6PreviewActive=false,boss6PreviewAudio=null,boss6PreviewVideo=null,boss6PreviewLeaving=false;
@@ -4713,7 +4715,49 @@ function triggerBoss5BackgroundBTransition(currentMs) {
 }
 
 function updateBoss6Presentation(currentMs){
-  if(currentSong!=='boss6')return;
+  if(currentSong!=='boss6'||!boss6TrialMode)return;
+  updateBoss6SceneAtmosphere(currentMs);
+  updateBoss6EyeScans(currentMs);
+  updateBoss6LaneCut(currentMs);
+  triggerBoss6Background2Transition(currentMs);
+  updateBoss6EyeGaze(currentMs);
+  updateBoss6EyeOutline(currentMs);
+  updateBoss6LaneReturn(currentMs);
+  updateBoss6EdgeGlow(currentMs);
+  triggerBoss6Background3Transition(currentMs);
+  updateBoss6BrokenScore(currentMs);
+  updateBoss6BackgroundAccent(currentMs);
+  updateBoss6DualPulse(currentMs);
+  updateBoss6FinalInk(currentMs);
+}
+
+function updateBoss6EyeScans(currentMs){
+  const start=getNoteTime(43,[0,1])+offset,exitStart=getNoteTime(76,[3,4])+offset+220,end=exitStart+180;
+  let layer=document.getElementById('boss6EyeScans');
+  if(currentMs<start||currentMs>=end){layer?.remove();return;}
+  if(!layer){layer=document.createElement('div');layer.id='boss6EyeScans';layer.setAttribute('aria-hidden','true');for(const side of ['left','right'])for(let row=0;row<2;row++){const rail=document.createElement('i');rail.className='guardian-overdrive-rail '+side;layer.appendChild(rail);}document.body.appendChild(layer);}
+  const dark=document.getElementById('boss6SceneDark');
+  if(dark&&dark.nextSibling!==layer)dark.after(layer);
+  const rails=layer.querySelectorAll('i'),w=window.innerWidth,h=window.innerHeight,key=w+':'+h;
+  if(layer.dataset.viewport!==key){const field=document.getElementById('game').getBoundingClientRect();rails.forEach((rail,i)=>rail.style.width=Math.max(0,(i<2?field.left:w-field.right)+10)+'px');layer.dataset.viewport=key;}
+  const age=currentMs-start,exit=Math.max(0,Math.min(1,(currentMs-exitStart)/180)),alpha=Math.min(1,Math.max(0,age/450));
+  rails.forEach((rail,i)=>{const x=(i<2?-1:1)*(parseFloat(rail.style.width)+24)*exit*exit;rail.style.opacity=String(alpha);rail.style.transform='translate3d('+x.toFixed(2)+'px,'+(Math.sin(age/1700+(i%2)*Math.PI*.75+(i<2?0:Math.PI))*h*.2).toFixed(2)+'px,0)';});
+}
+
+function updateBoss6SceneAtmosphere(currentMs){
+  const darkStart=getNoteTime(69,[0,1])+offset,darkEnd=getNoteTime(76,[3,4])+offset;
+  if(currentMs>=darkStart){
+    let dark=document.getElementById('boss6SceneDark');
+    if(!dark){dark=document.createElement('div');dark.id='boss6SceneDark';dark.setAttribute('aria-hidden','true');document.body.appendChild(dark);}
+    const gradual=Math.max(0,Math.min(1,(currentMs-darkStart)/(darkEnd-darkStart)));
+    const blackout=Math.max(0,Math.min(1,(currentMs-darkEnd)/220));
+    dark.style.opacity=String(currentMs<darkEnd?gradual*.35:.35+.65*blackout*blackout*(3-2*blackout));
+  }
+}
+
+
+function updateBoss6LegacyPresentation(currentMs){
+  if(!boss6LegacyEffectsEnabled||currentSong!=='boss6')return;
   // Dummy chart copies are permanent; all other presentation belongs to the trial.
   updateBoss6EchoNotes(currentMs);
   if(!boss6TrialMode)return;
@@ -4733,7 +4777,7 @@ function updateBoss6Presentation(currentMs){
 
 function prepareBoss6HeldNotes(){
   boss6HeldState?.flash?.remove();boss6HeldState=null;
-  if(currentSong!=='boss6')return;
+  if(!boss6LegacyEffectsEnabled||currentSong!=='boss6')return;
   const start=getNoteTime(42,[0,1])+offset,release=getNoteTime(43,[3,4])+offset,from=getNoteTime(44,[0,1])+offset;
   const first=chart.reduce((time,note)=>note.hitTime>=from?Math.min(time,note.hitTime):time,Infinity);
   if(!Number.isFinite(first)||first<=release)return;
@@ -4766,7 +4810,7 @@ function updateBoss6HeldRelease(currentMs){
 function prepareBoss6EchoNotes(){
   if(boss6EchoState)for(const phase of boss6EchoState.phases)for(const note of phase.active)releaseNoteElement(note);
   boss6EchoState=null;
-  if(currentSong!=='boss6')return;
+  if(!boss6LegacyEffectsEnabled||currentSong!=='boss6')return;
   const phrases=[
     {sourceMeasure:41,endMeasure:42,targets:[42,43]},
     {sourceMeasure:89,endMeasure:90,targets:[90,91,92]}
@@ -4812,20 +4856,46 @@ function updateBoss6EchoNotes(currentMs){
   }
 }
 
+function updateBoss6EyeOutline(currentMs){
+  const start=getNoteTime(76,[3,4])+offset,t=currentMs-start;
+  let overlay=document.getElementById('boss6EyeOutline');
+  if(t<0||t>=530){overlay?.remove();return;}
+  if(!overlay){
+    overlay=document.createElement('div');overlay.id='boss6EyeOutline';overlay.setAttribute('aria-hidden','true');
+    overlay.innerHTML='<svg viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice">'+(globalThis.Boss6Eyes?.outlinePaths||[]).map(eye=>'<g transform="translate('+eye.cx+' '+eye.cy+')"><path transform="translate('+(-eye.cx)+' '+(-eye.cy)+')" d="'+eye.path+'"/></g>').join('')+'</svg>';
+    document.body.appendChild(overlay);
+  }
+  const closing=Math.max(0,Math.min(1,(t-350)/180));
+  overlay.style.opacity=String(1-closing);
+  for(const group of overlay.querySelectorAll('g')){if(!group.dataset.origin)group.dataset.origin=group.getAttribute('transform');group.setAttribute('transform',group.dataset.origin+' scale(1 '+Math.max(.015,1-closing).toFixed(4)+')');}
+}
+
 function updateBoss6EyeGaze(currentMs){
   if(currentSong!=='boss6')return;
   if(!boss6EyeTiming){
-    const start=getNoteTime(76,[0,1])+offset;
-    boss6EyeTiming={start,end:getNoteTime(90,[0,1])+offset,cycle:getNoteTime(79,[0,1])+offset-start};
+    const start=getNoteTime(43,[0,1])+offset;
+    boss6EyeTiming={start,end:getNoteTime(78,[0,1])+offset,cycle:getNoteTime(46,[0,1])+offset-start};
   }
   globalThis.Boss6Eyes?.update(currentMs,boss6EyeTiming.start,boss6EyeTiming.end,boss6EyeTiming.cycle);
 }
 
+let boss6DualPulseState=null;
+function updateBoss6DualPulse(currentMs){
+  const start=getNoteTime(106,[0,1])+offset,end=getNoteTime(110,[3,4])+offset;
+  if(!boss6DualPulseState)boss6DualPulseState={times:[...new Set(chart.filter(note=>note.type==='dual'&&note.hitTime>=start&&note.hitTime<end).map(note=>note.hitTime))].sort((a,b)=>a-b),next:0,last:-Infinity};
+  const state=boss6DualPulseState;
+  while(state.next<state.times.length&&currentMs>=state.times[state.next])state.last=state.times[state.next++];
+  const dt=currentMs-state.last,p=currentMs>=start&&currentMs<end&&dt>=0?(1-Math.exp(-dt/12))*Math.exp(-dt/110):0;
+  const transform='scale('+(1+p*.025).toFixed(5)+')';
+  if(boss6Background3Wipe)boss6Background3Wipe.style.transform=transform;
+  if(boss6BackgroundAccentState?.element)boss6BackgroundAccentState.element.style.transform=transform;
+}
+
 let boss6BackgroundAccentState=null;
-function resetBoss6BackgroundAccent(){boss6BackgroundAccentState?.element?.remove();boss6BackgroundAccentState=null;}
+function resetBoss6BackgroundAccent(){boss6DualPulseState=null;boss6BackgroundAccentState?.element?.remove();boss6BackgroundAccentState=null;}
 function updateBoss6BackgroundAccent(currentMs){
   if(currentSong!=='boss6')return;
-  if(!boss6BackgroundAccentState)boss6BackgroundAccentState={windows:[[4,[0,1],6,[1,1],'shake'],[8,[0,1],9,[1,1],'shake'],[116,[0,1],124,[0,1],'color']].map(([a,af,b,bf,mode])=>({start:getNoteTime(a,af)+offset,end:getNoteTime(b,bf)+offset,mode})),element:null};
+  if(!boss6BackgroundAccentState)boss6BackgroundAccentState={windows:[[102,[1,4],110,[3,4],'color']].map(([a,af,b,bf,mode])=>({start:getNoteTime(a,af)+offset,end:getNoteTime(b,bf)+offset,mode})),element:null};
   const state=boss6BackgroundAccentState,range=state.windows.find(x=>currentMs>=x.start&&currentMs<x.end);
   if(!range){state.element?.remove();state.element=null;return;}
   if(!state.element){
@@ -4872,7 +4942,7 @@ let boss6FinalInkState=null;
 function resetBoss6FinalInk(){boss6FinalInkState?.element?.remove();boss6FinalInkState=null;document.body.classList.remove('boss6FinalInkActive');}
 function updateBoss6FinalInk(currentMs){
   if(currentSong!=='boss6')return;
-  if(!boss6FinalInkState)boss6FinalInkState={start:getNoteTime(144,[0,1])+offset,end:getNoteTime(148,[0,1])+offset,element:null,path:null,key:''};
+  if(!boss6FinalInkState){const start=getNoteTime(110,[3,4])+offset;boss6FinalInkState={start,end:start+120,element:null,path:null,key:''};}
   const state=boss6FinalInkState;if(currentMs<state.start)return;
   if(!state.element){
     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
@@ -4893,10 +4963,10 @@ function updateBoss6FinalInk(currentMs){
 function updateBoss6BrokenScore(currentMs){
   if(currentSong!=='boss6')return;
   if(!boss6BrokenScoreTiming){
-    const start=getNoteTime(108,[0,1])+offset;
-    boss6BrokenScoreTiming={start,fade:getNoteTime(123,[0,1])+offset,beat:getNoteTime(108,[1,4])+offset-start};
+    const start=getNoteTime(94,[1,4])+offset;
+    boss6BrokenScoreTiming={start,fade:getNoteTime(110,[1,6])+offset,beat:getNoteTime(94,[1,2])+offset-start};
   }
-  globalThis.Boss6BrokenScore?.update(currentMs,boss6BrokenScoreTiming.start,boss6BrokenScoreTiming.fade,boss6BrokenScoreTiming.beat);
+  globalThis.Boss6BrokenScore?.update(currentMs,boss6BrokenScoreTiming.start,boss6BrokenScoreTiming.fade,boss6BrokenScoreTiming.beat,300,true);
 }
 
 function resetBoss6ReadabilityDim(){
@@ -4933,12 +5003,37 @@ function updateBoss6ReadabilityDim(currentMs){
 }
 
 function resetBoss6EdgeGlow(){
-  boss6EdgeGlowState=null;document.body.style.removeProperty('--boss6-edge-glow');
+  boss6EdgeGlowState=null;document.body.classList.remove('boss6EdgesFading');document.body.style.removeProperty('--boss6-edge-glow');
   document.body.style.removeProperty('--boss6-edge-wave-shift');document.body.style.removeProperty('--boss6-edge-base');
   document.body.classList.remove('boss6WavyEdges');
 }
 
 function updateBoss6EdgeGlow(currentMs){
+  if(currentSong!=='boss6')return;
+  if(!boss6EdgeGlowState)boss6EdgeGlowState={windows:[[77,[1,2],[3,4]],[94,[0,1],[1,4]]].map(([m,a,b],index)=>({start:getNoteTime(m,a)+offset,end:getNoteTime(m,b)+offset,remove:index===1})),finished:false};
+  const state=boss6EdgeGlowState;if(state.finished)return;
+  const fadeAt=getNoteTime(76,[3,4])+offset;
+  if(currentMs>=fadeAt&&currentMs<state.windows[0].start){
+    const p=Math.max(0,Math.min(1,(currentMs-fadeAt)/220));
+    document.body.classList.remove('boss6WavyEdges');document.body.classList.add('boss6EdgesFading');
+    document.body.style.setProperty('--boss6-edge-opacity',String(1-p*p*(3-2*p)));
+    document.body.style.setProperty('--boss6-edge-glow','0');
+    if(p>=1)document.body.classList.remove('boss6RedLanes');
+    return;
+  }
+  document.body.classList.remove('boss6EdgesFading');
+  const last=state.windows[1];
+  if(currentMs>=last.end){document.body.classList.remove('boss6RedLanes','boss6WavyEdges');document.body.style.setProperty('--boss6-edge-glow','0');document.body.style.setProperty('--boss6-edge-base','0');state.finished=true;return;}
+  const cue=state.windows.find(c=>currentMs>=c.start&&currentMs<c.end);
+  if(!cue){document.body.classList.remove('boss6WavyEdges');document.body.style.setProperty('--boss6-edge-glow','0');document.body.style.setProperty('--boss6-edge-base','1');return;}
+  const p=(currentMs-cue.start)/(cue.end-cue.start),strength=Math.pow(Math.sin(Math.PI*p),.65);
+  document.body.classList.add('boss6RedLanes','boss6WavyEdges');
+  document.body.style.setProperty('--boss6-edge-glow',String(strength));
+  document.body.style.setProperty('--boss6-edge-base',String(cue.remove?1-p:1));
+  document.body.style.setProperty('--boss6-edge-wave-shift',((currentMs-cue.start)*.26%160)+'px');
+}
+
+function updateBoss6LegacyEdgeGlow(currentMs){
   if(currentSong!=='boss6')return;
   if(!boss6EdgeGlowState){
     const windows=[[91,[1,2],[7,8]],[107,[1,2],[7,8]]].map(([measure,from,to])=>{
@@ -4972,44 +5067,20 @@ function resetBoss6LaneReturn(){
 function updateBoss6LaneReturn(currentMs){
   if(currentSong!=='boss6')return;
   if(!boss6LaneReturnState){
-    const cues=[0,1,2,3].map(beat=>getNoteTime(90,[beat,4])+offset);
-    boss6LaneReturnState={cues,duration:Math.min(520,Math.max(300,(cues[1]-cues[0])*1.7)),items:[],next:0,finished:false,height:600};
+    const start=getNoteTime(59,[0,1])+offset,end=getNoteTime(60,[1,2])+offset,span=end-start;
+    boss6LaneReturnState={start,end,items:[],finished:false,schedule:[0,.12,.04,.18,.08].map((delay,lane)=>({lane,start:start+span*delay,end:start+span*[1,.9,.97,1,.94][lane]}))};
   }
-  const state=boss6LaneReturnState;if(state.finished||currentMs<state.cues[0])return;
+  const state=boss6LaneReturnState;if(state.finished||currentMs<state.start)return;
   const field=document.getElementById('game');if(!field)return;
-  if(!state.measured){state.height=field.clientHeight||600;state.measured=true;}
-  const groups=[[0],[2],[4],[1,3]];
-  while(state.next<groups.length&&currentMs>=state.cues[state.next]){
-    for(const lane of groups[state.next]){
-      const element=document.createElement('div');element.className='boss6ReturningLane';element.setAttribute('aria-hidden','true');element.style.left=(lane*20)+'%';
-      const overscan=(globalThis.innerHeight||1080)+state.height;
-      element.style.top=-overscan+'px';element.style.height='calc(100% + '+overscan+'px)';
-      field.prepend(element);
-      state.items.push({element,lane,start:state.cues[state.next]});
-    }
-    state.next++;
+  const height=field.clientHeight||600;
+  for(const cue of state.schedule){
+    if(cue.element||currentMs<cue.start)continue;
+    const element=document.createElement('div');element.className='boss6ReturningLane';element.setAttribute('aria-hidden','true');element.style.left=cue.lane*20+'%';
+    const overscan=(globalThis.innerHeight||1080)+height;
+    element.style.top=-overscan+'px';element.style.height='calc(100% + '+overscan+'px)';field.prepend(element);cue.element=element;state.items.push({element});
   }
-  for(const item of state.items){
-    const p=Math.max(0,Math.min(1,(currentMs-item.start)/state.duration)),direction=item.lane<2?-1:1;
-    let x,y,angle;
-    if(p<.76){
-      const t=p/.76,u=1-Math.pow(1-t,2),v=1-u;
-      // A wide S-like sweep crosses the landing point before curving back.
-      x=direction*(v*v*v*440+3*v*v*u*130-3*v*u*u*110);
-      y=-v*v*v*(state.height+220)-3*v*v*u*state.height*.75-3*v*u*u*80+u*u*u*22;
-      angle=direction*(32*v*v-8*Math.sin(Math.PI*u));
-    }else{
-      const settle=(p-.76)/.24;
-      x=0;y=22*Math.pow(1-settle,2)*Math.cos(Math.PI*settle);angle=0;
-    }
-    item.element.style.transform='translate3d('+x+'px,'+y+'px,0) rotate('+angle+'deg)';
-    item.element.style.opacity=String(Math.min(1,p/.12));
-  }
-  if(currentMs>=state.cues[3]+state.duration){
-    document.body.classList.remove('boss6LaneCut');document.body.classList.add('boss6RedLanes');
-    for(const item of state.items)item.element.remove();
-    state.items=[];state.finished=true;
-  }
+  for(const cue of state.schedule){if(!cue.element)continue;const p=Math.max(0,Math.min(1,(currentMs-cue.start)/(cue.end-cue.start)));cue.element.style.transform='translate3d(0,'+(-height*(1-p))+'px,0)';}
+  if(currentMs>=state.end){document.body.classList.remove('boss6LaneCut');document.body.classList.add('boss6RedLanes');for(const item of state.items)item.element.remove();state.items=[];state.finished=true;}
 }
 
 function resetBoss6LaneCut(){
@@ -5019,7 +5090,7 @@ function resetBoss6LaneCut(){
 
 function updateBoss6LaneCut(currentMs){
   if(currentSong!=='boss6')return;
-  if(!boss6LaneCutState)boss6LaneCutState={at:getNoteTime(76,[0,1])+offset,surface:null,height:600,finished:false};
+  if(!boss6LaneCutState)boss6LaneCutState={at:getNoteTime(26,[3,4])+offset,surface:null,height:600,finished:false};
   const state=boss6LaneCutState;if(state.finished)return;
   const y=getYFromTime(state.at,currentMs);
   if(y<0&&currentMs<state.at)return;
@@ -5040,6 +5111,7 @@ function updateBoss6LaneCut(currentMs){
 }
 
 function resetBoss6Background2Transition(){
+  document.getElementById('boss6SceneBlack')?.remove();document.getElementById('boss6SceneEdge')?.remove();document.getElementById('boss6SceneDark')?.remove();document.getElementById('boss6EyeOutline')?.remove();document.getElementById('boss6EyeScans')?.remove();
   const wipe=boss6Background2Wipe;
   boss6Background2Wipe=null;boss6Background2Started=false;
   wipe?.getAnimations?.().forEach(animation=>animation.cancel());wipe?.remove();
@@ -5048,7 +5120,7 @@ function resetBoss6Background2Transition(){
 
 function triggerBoss6Background2Transition(currentMs){
   if(currentSong!=='boss6'||boss6Background2Started)return;
-  if(currentMs<getNoteTime(60,[0,1])+offset)return;
+  if(currentMs<getNoteTime(26,[3,4])+offset)return;
   boss6Background2Started=true;
   const radius=Math.hypot(window.innerWidth/2,window.innerHeight)+12;
   const wipe=document.createElement('div');wipe.id='boss6Background2Wipe';wipe.style.clipPath='circle(0px at 50% 0%)';
@@ -5072,7 +5144,7 @@ function resetBoss6Background3Transition(){
 
 function triggerBoss6Background3Transition(currentMs){
   if(currentSong!=='boss6'||boss6Background3Started)return;
-  if(currentMs<getNoteTime(91,[3,4])+offset)return;
+  if(currentMs<getNoteTime(78,[0,1])+offset)return;
   boss6Background3Started=true;
   const radius=Math.hypot(window.innerWidth/2,window.innerHeight)+12;
   const wipe=document.createElement('div');wipe.id='boss6Background3Wipe';wipe.style.clipPath='circle(0px at 50% 0%)';boss6Background3Wipe=wipe;
@@ -8058,17 +8130,14 @@ function triggerSong35FinalPuzzle(currentMs) {
 
 // TODO(boss4): boss4完成後、Ctrl+Shift+C の演出確認ショートカットを削除する。
 window.addEventListener("keydown", event => {
+  if(typeof boss6TrialMode!=='undefined'&&boss6TrialMode&&event.ctrlKey&&event.shiftKey&&event.code==='KeyC'){event.preventDefault();event.stopImmediatePropagation();return;}
   if(event.ctrlKey&&event.shiftKey&&event.code==='KeyS'){
     event.preventDefault();event.stopImmediatePropagation();
     if(!event.repeat)pauseGameplay(true);
     return;
   }
   if(boss6PreviewActive){event.preventDefault();event.stopImmediatePropagation();return;}
-  if(event.ctrlKey&&event.shiftKey&&!event.altKey&&(event.code==='Enter'||event.code==='NumpadEnter')){
-    event.preventDefault();event.stopImmediatePropagation();
-    if(!event.repeat)debugForceClear();
-    return;
-  }
+
   if(currentSong==='song54'&&event.ctrlKey&&event.shiftKey&&event.code==='KeyC'){
     event.preventDefault();event.stopImmediatePropagation();
     if(!event.repeat)debugReplayBoss6FromF13();
@@ -8156,7 +8225,6 @@ function updateSong35LightLines(currentMs) {
 
 // ---- 起動 ----
 async function startGame() {
-  if(globalThis.Chapter6Access?.isSong(currentSong)){location.replace("chapter6-maintenance.html");return;}
   if(await loadSongInfo()===false)return;
   await Promise.all([loadTitleDefinitions(),loadRateSongCatalog()]);
 
@@ -8274,6 +8342,7 @@ async function startGame() {
     fadeOverlay.classList.add('fadeIn');
     await entry;
   }
+  if(currentSong==='boss6'&&boss6TrialMode)globalThis.Boss6BrokenScore?.prepare();
   gameAssetsReady = true;
   hideAssetLoadingScreen();
   if(boss6TrialMode&&boss6TrialState.stage===2&&boss6TrialState.story12Read&&new URLSearchParams(location.search).get('boss6PreviewResume')==='1'){
@@ -8544,7 +8613,7 @@ function debugForceClear() {
 }
 
 document.addEventListener("keydown", (e) => {
-  if (e.ctrlKey && e.shiftKey && !e.repeat && e.key.toLowerCase() === "c") {
+  if (!boss6TrialMode && e.ctrlKey && e.shiftKey && !e.repeat && e.key.toLowerCase() === "c") {
     e.preventDefault();
     debugForceClear();
   }

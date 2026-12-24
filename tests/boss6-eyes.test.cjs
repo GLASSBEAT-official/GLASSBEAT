@@ -11,8 +11,8 @@ test('only the three eye interiors render during the requested interval on a sma
  const old=n.style.left;t.c.innerWidth=600;t.c.innerHeight=900;t.api.update(1500,1000,4000);assert.notEqual(n.style.left,old);t.api.update(4000,1000,4000);assert.equal(n.style.display,'none');t.api.reset();assert.equal(n.style.display,'none');
 });
 test('an unavailable asset leaves the original background untouched',async()=>{const t=setup(true);assert.equal(await t.api.preload(),false);t.api.update(1500,1000,4000);assert.equal(t.nodes.length,0);});
-test('game timing extends from measure 76 to the start of 90, uses chart offset and applies to regular boss6 too',()=>{
- const game=fs.readFileSync('game.js','utf8'),calls=[],updates=[],c={currentSong:'boss6',boss6EyeTiming:null,offset:25,getNoteTime:(m,d)=>{calls.push([m,[...d]]);return m*1000;},Boss6Eyes:{update:(...args)=>updates.push(args)}};vm.createContext(c);vm.runInContext(game.slice(game.indexOf('function updateBoss6EyeGaze('),game.indexOf('function resetBoss6LaneCut()')),c);c.updateBoss6EyeGaze(77000);c.updateBoss6EyeGaze(77500);assert.deepEqual(calls,[[76,[0,1]],[90,[0,1]],[79,[0,1]]]);assert.deepEqual(updates[0],[77000,76025,90025,3000]);c.currentSong='song54';c.updateBoss6EyeGaze(78000);assert.equal(updates.length,2);
+test('game timing extends from measure 43 to the start of 78, uses chart offset and applies to regular boss6 too',()=>{
+ const game=fs.readFileSync('game.js','utf8'),calls=[],updates=[],c={currentSong:'boss6',boss6EyeTiming:null,offset:25,getNoteTime:(m,d)=>{calls.push([m,[...d]]);return m*1000;},Boss6Eyes:{update:(...args)=>updates.push(args)}};vm.createContext(c);vm.runInContext(game.slice(game.indexOf('function updateBoss6EyeGaze('),game.indexOf('function resetBoss6LaneCut()')),c);c.updateBoss6EyeGaze(77000);c.updateBoss6EyeGaze(77500);assert.deepEqual(calls,[[43,[0,1]],[78,[0,1]],[46,[0,1]]]);assert.deepEqual(updates[0],[77000,43025,78025,3000]);c.currentSong='song54';c.updateBoss6EyeGaze(78000);assert.equal(updates.length,2);
 });
 
 test('longer eye sequences retain their quick three-measure glances and settle toward neutral at the end',async()=>{

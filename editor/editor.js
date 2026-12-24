@@ -1019,6 +1019,17 @@ function getOverlappingNoteLocations() {
     }
   }
 
+  // A tap inside a hold conflicts even when neither endpoint shares its timestamp.
+  const holds=notes.filter(note=>note.type==='long');
+  for(const note of notes){
+    if(note.type!=='tap')continue;
+    const hold=holds.find(hold=>hold.lane===note.lane&&comparePosition(note.position,hold.position)>0&&comparePosition(note.position,hold.endPosition)<0);
+    if(!hold)continue;
+    const position=makePosition(note.position.num,note.position.den),key=note.lane+':'+position.num+'/'+position.den;
+    const occupied=positionCounts.get(key);
+    if(occupied)occupied.items.push({type:'long',part:'longBody'});
+  }
+
   return [...positionCounts.values()]
     .filter(occupied => occupied.items.some((item, index) =>
       occupied.items.slice(index + 1).some(otherItem => {

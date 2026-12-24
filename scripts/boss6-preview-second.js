@@ -10,7 +10,7 @@
     presentation=root.document.createElement('div');presentation.id='boss6PreviewPresentation';
     const jacket=root.document.createElement('img');jacket.className='boss6-preview-jacket';jacket.src='songs/boss6/jacket.png';jacket.alt='boss6';presentation.appendChild(jacket);
     const info=root.document.createElement('div');info.className='boss6-preview-info';
-    const title=root.document.createElement('h2');title.className='boss6-preview-title';title.textContent='Paranoia Abyss';info.appendChild(title);
+    const title=root.document.createElement('h2');title.className='boss6-preview-title';title.textContent='';info.appendChild(title);
     const artist=root.document.createElement('p');artist.className='boss6-preview-artist';artist.textContent='';info.appendChild(artist);
     const difficulty=root.document.createElement('button');difficulty.type='button';difficulty.tabIndex=-1;difficulty.className='diffBtn selected boss6-preview-difficulty diff-'+['basic','expert','eclipse'][choice];difficulty.setAttribute('aria-disabled','true');
     const name=root.document.createElement('span');name.className='diffName';name.textContent=['BASIC','EXPERT','ECLIPSE'][choice];
@@ -23,7 +23,7 @@
     let plus=null,impact=null,impactCore=null;const arms=[];
     if(choice===2){plus=root.document.createElement('span');plus.className='diffLevel boss6-preview-plus';plus.setAttribute('aria-label','プラス');plus.style.opacity='0';for(let i=0;i<4;i++){const arm=root.document.createElement('i');arm.className='boss6-plus-arm';plus.appendChild(arm);arms.push(arm);}impact=root.document.createElement('i');impact.className='boss6-plus-impact';impactCore=root.document.createElement('i');impactCore.className='boss6-plus-impact-core';plus.appendChild(impact);plus.appendChild(impactCore);}
     const scan=root.document.createElement('i');scan.className='boss6-level-scan';difficulty.appendChild(frame);difficulty.appendChild(level);if(plus)difficulty.appendChild(plus);difficulty.appendChild(echo);info.appendChild(difficulty);presentation.appendChild(info);parent.appendChild(presentation);
-    root.fetch('songs/boss6/info.json').then(r=>r.json()).then(info=>{artist.textContent=info.artist||'';const wanted=['basic','expert','eclipse'][choice],chart=info.charts.find(c=>String(c.displayDifficulty||c.difficulty).toLowerCase()===wanted);if(chart){const value=formatLevel(chart.level,true);level.textContent=choice===2?String(value).replace(/\+$/,''):value;level.appendChild(scan);levelReady=true;update();}}).catch(error=>console.warn('boss6 reveal metadata:',error));
+    root.fetch('songs/boss6/info.json').then(r=>r.json()).then(info=>{title.textContent=info.title||'';artist.textContent=info.artist||'';const wanted=['basic','expert','eclipse'][choice],chart=info.charts.find(c=>String(c.displayDifficulty||c.difficulty).toLowerCase()===wanted);if(chart){const value=formatLevel(chart.level,true);level.textContent=choice===2?String(value).replace(/\+$/,''):value;level.appendChild(scan);levelReady=true;update();}}).catch(error=>console.warn('boss6 reveal metadata:',error));
     function update(time=video.currentTime){
       jacket.style.rotate=(-5+Math.max(0,time-1.2)*.12).toFixed(3)+'deg';
       if(time>=1.2)jacket.classList.add('visible');if(time>=1.5){title.classList.add('visible');artist.classList.add('visible');difficulty.classList.add('visible');atmosphere.classList.add('visible');}

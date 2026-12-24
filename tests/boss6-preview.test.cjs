@@ -13,9 +13,9 @@ test('F13 fades to lasting black before playing boss6preview once and freezes ga
 test('preview is unavailable outside a live F13 trial or during its intro',()=>{
  for(const patch of [{boss6TrialMode:false},{currentSong:'song52'},{life:0},{boss6TrialFailed:true},{Boss6Trial:{presenting:true}}]){const t=setup();Object.assign(t.c,patch);assert.equal(t.c.beginBoss6TrialPreview(),false);assert.equal(t.nodes.length,0);}
 });
-test('Ctrl+Shift+C on trial F13 is captured before the ordinary force-clear shortcut',()=>{
+test('Ctrl+Shift+C is suppressed on trial F13',()=>{
  let handler,calls=0;const c={boss6PreviewActive:false,boss6TrialMode:true,currentSong:'song54',debugReplayBoss6FromF13(){calls++;},window:{addEventListener(type,fn,options){assert(options.capture);handler=fn;}}};vm.createContext(c);const start=source.indexOf('// TODO(boss4):');vm.runInContext(source.slice(start,source.indexOf('function spawnSong35LightLine(',start)),c);
- let stopped=0;handler({ctrlKey:true,shiftKey:true,code:'KeyC',repeat:false,preventDefault(){},stopImmediatePropagation(){stopped++;}});assert.equal(calls,1);assert.equal(stopped,1);c.boss6PreviewActive=true;handler({code:'Space',preventDefault(){},stopImmediatePropagation(){stopped++;}});assert.equal(stopped,2);assert.equal(calls,1);
+ let stopped=0;handler({ctrlKey:true,shiftKey:true,code:'KeyC',repeat:false,preventDefault(){},stopImmediatePropagation(){stopped++;}});assert.equal(calls,0);assert.equal(stopped,1);c.boss6PreviewActive=true;handler({code:'Space',preventDefault(){},stopImmediatePropagation(){stopped++;}});assert.equal(stopped,2);assert.equal(calls,0);
 });
 
 test('the preview audio ending fades the movie to black before entering the final exactly once',async()=>{

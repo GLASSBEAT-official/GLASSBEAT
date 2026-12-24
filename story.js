@@ -5340,7 +5340,6 @@ function getCurrentPartnerId() {
 }
 
 function isEpisodeUnlocked(episode, previousEpisode = null) {
-  if(episode.id?.startsWith("chapter6_"))return false;
   if(globalThis.DeveloperUnlock?.enabled())return true;
   if(episode.id?.startsWith('chapter6_')&&globalThis.Chapter6Access&&!globalThis.Chapter6Access.allowed(getSaveData()))return false;
   if (!episode.unlock) return true;
@@ -5441,7 +5440,7 @@ function renderChapters() {
     }
 
     button.addEventListener("click", () => {
-      if(rateLocked){location.href='chapter6-maintenance.html';return;}
+      if(rateLocked){document.getElementById('lockedStoryMessage').textContent='レート100以上で解禁';document.getElementById('lockedStoryMessage').classList.add('visible');return;}
       clearLockedStoryMessage();
       currentChapterIndex = index;
       localStorage.setItem(LAST_STORY_CHAPTER_KEY, String(currentChapterIndex));
@@ -6541,7 +6540,9 @@ async function runFinalChapterTeaser({holdFinalImage=true}={}){
   const text=document.createElement('p');text.textContent='To Be Continued in the Final Chapter...';overlay.appendChild(text);document.body.appendChild(overlay);
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   overlay.classList.add('visible');await waitMs(1000);
-  text.classList.add('visible');await waitMs(1500);await waitMs(2600);
+  text.classList.add('visible');
+  const sound=new Audio('sounds/boon.mp3');sound.volume=.8;sound.play().catch(()=>{});
+  await waitMs(1500);await waitMs(2600);
   text.classList.remove('visible');await waitMs(1200);
   const save=getSaveData();save.storyFlags??={};save.storyFlags.chapter6EndingSeen=true;
   localStorage.setItem('rhythmGame',JSON.stringify(save));
@@ -6772,7 +6773,7 @@ renderChapters();
 renderEpisodes();
 updateChapterBackground();
 
-if(requestedEpisodeId?.startsWith('chapter6_')&&globalThis.Chapter6Access&&!globalThis.Chapter6Access.allowed(getSaveData())){location.replace('chapter6-maintenance.html');}
+if(requestedEpisodeId?.startsWith('chapter6_')&&globalThis.Chapter6Access&&!globalThis.Chapter6Access.allowed(getSaveData())){location.replace('select.html?chapter6Locked=1');}
 else if (requestedEpisodeId) {
   let requestedChapterIndex = -1;
   let requestedEpisodeIndex = -1;

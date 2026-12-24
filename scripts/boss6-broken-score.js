@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
   const ns='http://www.w3.org/2000/svg',cx=837,cy=375,fadeMs=900;
-  let layer=null,world=null,rings=[],fractures=[],viewport='',lastPaint=-Infinity;
+  let layer=null,world=null,expansionLayer=null,expansionAnimation=null,rings=[],fractures=[],viewport='',lastPaint=-Infinity;
   function node(tag,attrs,parent){
     const element=root.document.createElementNS(ns,tag);
     for(const [key,value]of Object.entries(attrs))element.setAttribute(key,String(value));
@@ -17,7 +17,8 @@
   }
   function create(){
     layer=root.document.createElement('div');layer.id='boss6BrokenScore';layer.setAttribute('aria-hidden','true');
-    world=node('svg',{class:'boss6-score-world',viewBox:'0 0 1672 941'},layer);
+    expansionLayer=root.document.createElement('div');expansionLayer.className='boss6-score-expansion';layer.appendChild(expansionLayer);
+    world=node('svg',{class:'boss6-score-world',viewBox:'0 0 1672 941'},expansionLayer);
     const sections=[[-14,33],[47,92],[108,158],[175,223],[239,285],[302,341]];
     for(const [index,radius]of [318,437].entries()){
       const group=node('g',{class:'boss6-score-ring'},world);rings.push(group);
@@ -52,25 +53,34 @@
   function fit(){
     const key=root.innerWidth+':'+root.innerHeight;if(viewport===key)return;viewport=key;
     const scale=Math.max(root.innerWidth/1672,root.innerHeight/941);
-    Object.assign(world.style,{width:1672*scale+'px',height:941*scale+'px',left:(root.innerWidth-1672*scale)/2+'px',top:(root.innerHeight-941*scale)/2+'px'});
+    Object.assign(expansionLayer.style,{width:1672*scale+'px',height:941*scale+'px',left:(root.innerWidth-1672*scale)/2+'px',top:(root.innerHeight-941*scale)/2+'px'});
   }
-  function update(currentMs,startMs,fadeStartMs,beatMs){
-    if(currentMs<startMs||currentMs>=fadeStartMs+fadeMs){if(layer)layer.hidden=true;return;}
+  function prepare(){if(!layer){create();layer.hidden=true;}fit();}
+  function update(currentMs,startMs,fadeStartMs,beatMs,exitMs=fadeMs,expand=false){
+    if(currentMs<startMs||currentMs>=fadeStartMs+exitMs){if(layer)layer.hidden=true;return;}
     if(!layer)create();layer.hidden=false;fit();
     const elapsed=currentMs-startMs;
-    const appear=Math.min(1,elapsed/650),disappear=1-Math.min(1,Math.max(0,(currentMs-fadeStartMs)/fadeMs));
+    const appear=Math.min(1,elapsed/650),disappear=1-Math.min(1,Math.max(0,(currentMs-fadeStartMs)/exitMs));
     layer.style.opacity=String(appear*disappear);
+    // Expand the already-painted SVG as one composited surface, not every path.
+    const exit=Math.min(1,Math.max(0,(currentMs-fadeStartMs)/exitMs));
+    const expansion=expand?1+1.2*(1-Math.pow(1-exit,3)):1;
+    if(expand&&exit>0&&typeof expansionLayer.animate==='function'){
+      if(!expansionAnimation){expansionAnimation=expansionLayer.animate([{transform:'translateZ(0) scale(1)'},{transform:'translateZ(0) scale(2.2)'}],{duration:exitMs,easing:'cubic-bezier(.333333,1,.666667,1)',fill:'both'});expansionAnimation.pause();}
+      expansionAnimation.currentTime=Math.min(exitMs,currentMs-fadeStartMs);
+    }else expansionLayer.style.transform='translateZ(0) scale('+expansion.toFixed(5)+')';
+    if(expand&&exit>0)return;
     // Static notation geometry updates at 30 fps.
     if(currentMs>=lastPaint&&currentMs-lastPaint<1000/30)return;lastPaint=currentMs;
     const seconds=elapsed/1000,beats=elapsed/Math.max(1,beatMs);
-    rings[0].setAttribute('transform','rotate('+(seconds*2.8)+' '+cx+' '+cy+') translate('+cx+' '+cy+') scale(1.35) translate('+(-cx)+' '+(-cy)+')');
-    rings[1].setAttribute('transform','rotate('+(-seconds*1.9)+' '+cx+' '+cy+') translate('+cx+' '+cy+') scale(1.48) translate('+(-cx)+' '+(-cy)+')');
+    rings[0].setAttribute('transform','rotate('+(seconds*2.8)+' '+cx+' '+cy+') translate('+cx+' '+cy+') scale(1.35000) translate('+(-cx)+' '+(-cy)+')');
+    rings[1].setAttribute('transform','rotate('+(-seconds*1.9)+' '+cx+' '+cy+') translate('+cx+' '+cy+') scale(1.48000) translate('+(-cx)+' '+(-cy)+')');
     for(const item of fractures){
       const phase=((beats-item.phase)%4+4)%4;
       item.element.style.opacity=String(.25+.75*Math.exp(-phase*5));
     }
 
   }
-  function reset(){layer?.remove();layer=null;world=null;rings=[];fractures=[];viewport='';lastPaint=-Infinity;}
-  root.Boss6BrokenScore={update,reset};
+  function reset(){expansionAnimation?.cancel();expansionAnimation=null;layer?.remove();layer=null;world=null;expansionLayer=null;rings=[];fractures=[];viewport='';lastPaint=-Infinity;}
+  root.Boss6BrokenScore={prepare,update,reset};
 })(globalThis);

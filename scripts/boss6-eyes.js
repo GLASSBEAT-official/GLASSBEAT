@@ -65,6 +65,6 @@
     });
   }
   function reset(){if(canvas){canvas.style.display='none';context.clearRect(0,0,region.width,region.height);}viewport='';}
-  const api={preload,update,reset,sampleGaze};root.Boss6Eyes=api;
+  const api={preload,update,reset,sampleGaze,outlinePaths:eyes.map(eye=>({path:eye.mask,cx:eye.cx,cy:eye.cy}))};root.Boss6Eyes=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);

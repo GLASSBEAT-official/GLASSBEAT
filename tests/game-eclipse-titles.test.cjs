@@ -14,7 +14,10 @@ function run(song, index, result = {}, save = {}) {
   context.unlockSongAchievementTitles(save, info.charts[index]);
   return save;
 }
-for (const [song, fc, ap] of [['boss6', 'SANITY: ZER0', 'ØMNIPARANØIA'], ['song54', 'D1VINE INVERSI0N', 'FAITH⁻¹']]) {
+for (const song of ['boss6','song54']) {
+  const definitions=JSON.parse(fs.readFileSync('songs/'+song+'/info.json','utf8')).achievementTitles;
+  const eclipseName=condition=>definitions.find(t=>t.condition===condition&&[].concat(t.difficulty).includes('ECLIPSE')).name;
+  const fc=eclipseName('fc'),ap=eclipseName('ap');
   test(`${song} ECLIPSE unlocks FC and AP separately and records its display difficulty`, () => {
     const save = run(song, 2);
     let titles = Object.values(save.unlockedTitles);
@@ -43,7 +46,7 @@ for (const [song, fc, ap] of [['boss6', 'SANITY: ZER0', 'ØMNIPARANØIA'], ['son
   });
 }
 test('boss6 ECLIPSE play title unlocks even on a failed clear', () => {
-  assert(Object.values(run('boss6', 2, {life: 0}).unlockedTitles).some(t => t.name === 'Into the Abyss'));
+  assert(Object.values(run('boss6', 2, {life: 0}).unlockedTitles).some(t => t.name === JSON.parse(fs.readFileSync('songs/boss6/info.json','utf8')).achievementTitles.find(x=>x.condition==='play').name));
 });
 test('song5 ECLIPSE does not receive BASIC/EXPERT titles', () => {
   assert.equal(Object.keys(run('song5', 2, {goodCount: 0}).unlockedTitles).length, 0);
