@@ -2,7 +2,7 @@
   "title": "廻凍のゴシック",
   "artist": "Nanashi no Gothic",
    "background":"background.png",
-  "charts":[{"difficulty": "BASIC","level": 9.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 12.3, "file": "expert.txt" },{ "difficulty": "FRACTURE", "level": 14.6, "file": "fracture.txt" }],
+  "charts":[{"difficulty": "BASIC","level": 9.1,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 12.8, "file": "expert.txt" },{ "difficulty": "FRACTURE", "level": 14.7, "file": "fracture.txt" }],
     "achievementTitles": [
   {
     "id": "song35achieve",

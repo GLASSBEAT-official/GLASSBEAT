@@ -2,5 +2,5 @@
   "title": "Ancient Gust",
   "artist": "Peritune",
    "background":"background.png",
-  "charts":[{"difficulty": "BASIC","level": 6.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 9.4, "file": "expert.txt" },{ "difficulty": "ECLIPSE", "level": 9.9, "file": "eclipse.txt" }]
+  "charts":[{"difficulty": "BASIC","level": 6.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 9.4, "file": "expert.txt" },{ "difficulty": "ECLIPSE", "level": 10.0, "file": "eclipse.txt" }]
 }

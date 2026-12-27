@@ -2,7 +2,7 @@
   "title": "Taiko Warrior",
   "artist": "MFP【Marron Fields Production】",
    "background":"background.png",
-  "charts":[{"difficulty": "BASIC","level": 8.8,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 12.1, "file": "expert.txt" }],
+  "charts":[{"difficulty": "BASIC","level": 8.8,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 12.4, "file": "expert.txt" }],
      "achievementTitles": [
   {
     "id": "song57achieve",

@@ -2,7 +2,7 @@
   "title": "収束する青",
   "artist": "Hareno",
    "background":"background.png",
-  "charts":[{"difficulty": "BASIC","level": 9.6,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 11.9, "file": "expert.txt" }, { "difficulty": "FRACTURE", "level": 14.1, "file": "fracture.txt" }],
+  "charts":[{"difficulty": "BASIC","level": 9.6,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 11.9, "file": "expert.txt" }, { "difficulty": "FRACTURE", "level": 13.6, "file": "fracture.txt" }],
   "achievementTitles": [
   {
     "id": "boss2achieve",

@@ -2,7 +2,7 @@
   "title": "Two Sides of the Truth",
   "artist": "ユーフルカ",
    "background":"background.png",
-  "charts":[{"difficulty": "BASIC","level": 7.6,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 12.2, "file": "expert.txt" }],
+  "charts":[{"difficulty": "BASIC","level": 7.6,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 12.6, "file": "expert.txt" }],
   "achievementTitles": [
   {
     "id": "song43achieve",

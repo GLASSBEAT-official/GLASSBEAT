@@ -3,7 +3,7 @@
   "artist": "EBIMAYO",
    "background":"background.png",
    "shardUnlockCost": 100,
-  "charts":[{"difficulty": "BASIC","level": 6,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 10.6, "file": "expert.txt" }],
+  "charts":[{"difficulty": "BASIC","level": 6,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 10.7, "file": "expert.txt" }],
   "achievementTitles": [
   {
     "id": "song30achieve",

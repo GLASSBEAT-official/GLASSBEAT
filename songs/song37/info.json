@@ -3,7 +3,7 @@
   "artist": "Lime",
    "background":"background.png",
     "shardUnlockCost": 100,
-  "charts":[{"difficulty": "BASIC","level": 7.3,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 11.4, "file": "expert.txt" }],
+  "charts":[{"difficulty": "BASIC","level": 7.3,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 11.6, "file": "expert.txt" }],
    "achievementTitles": [
   {
     "id": "song37achieve",

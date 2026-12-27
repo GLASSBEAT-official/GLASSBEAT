@@ -3,7 +3,7 @@
   "title": "Its Driving Me Crazy",
   "artist": "Supire",
    "background":"background.png",
-  "charts":[{"difficulty": "BASIC","level": 8.7,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 13.1, "file": "expert.txt" }],
+  "charts":[{"difficulty": "BASIC","level": 8.7,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 13.3, "file": "expert.txt" }],
     "achievementTitles": [
   {
     "id": "song48achieve",

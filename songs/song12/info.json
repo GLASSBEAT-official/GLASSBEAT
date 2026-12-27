@@ -2,5 +2,5 @@
   "title": "Entwined Legacy",
   "artist": "zvuc",
    "background":"background.png",
-  "charts":[{"difficulty": "BASIC","level": 7.4,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 11.9, "file": "expert.txt" }]
+  "charts":[{"difficulty": "BASIC","level": 7.4,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 12.2, "file": "expert.txt" }]
 }

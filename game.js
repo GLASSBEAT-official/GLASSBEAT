@@ -5992,8 +5992,8 @@ function applyRateRankMark(element, rate, username) {
 }
 
 const RATE_CHART_COUNT = 25;
-// 旧仕様（20譜面 × 0.8）に対して、25譜面集計後の総レートが約2.5%増になる係数。
-const RATE_GAIN_MULTIPLIER = 0.656;
+// 8乗の得点カーブを維持し、単曲レートを256/251倍（約1.99%増）に調整。
+const RATE_GAIN_MULTIPLIER = 0.656 * 0.97 * (256 / 251);
 
 function calculateRateFromSaveData(saveData) {
   const rateConstants = [];
@@ -6009,9 +6009,9 @@ function calculateRateFromSaveData(saveData) {
 
       if (bestScore <= 0 || level <= 0) continue;
 
-      const scoreRatio = bestScore / 1000000;
+      const scoreRatio = Math.min(1, Math.max(0, bestScore / 1000000));
       const rateConstant = Math.round(
-        level * Math.pow(scoreRatio, 6) / Math.pow(0.95, 5) * RATE_GAIN_MULTIPLIER * 1000
+        level * Math.pow(scoreRatio, 8) / Math.pow(0.95, 5) * RATE_GAIN_MULTIPLIER * 1000
       ) / 1000;
       rateConstants.push(rateConstant);
     }

@@ -47,8 +47,8 @@ let boss4YugamiSelectionCommitted = false;
 const mapRewardSongIds = new Set();
 const mapClearUnlockSongIds = new Set(["song28", "song43"]);
 const RATE_CHART_COUNT = 25;
-// 旧仕様（20譜面 × 0.8）に対して、25譜面集計後の総レートが約2.5%増になる係数。
-const RATE_GAIN_MULTIPLIER = 0.656;
+// 8乗の得点カーブを維持し、単曲レートを256/251倍（約1.99%増）に調整。
+const RATE_GAIN_MULTIPLIER = 0.656 * 0.97 * (256 / 251);
 let chapterFolderUnlockMessageTimer = null;
 let chapter6MissionOpen = false;
 let missionTransitionTimers = [];
@@ -157,6 +157,7 @@ document.addEventListener("keydown", event => {
 
 function isFolderLocked(folder) {
   if(globalThis.DeveloperUnlock?.enabled())return false;
+  if (folder?.id === "chapter7") return getSaveData().storyRead?.chapter6_episode13 !== true;
   // Published Chapter 6 requires rate 100 or higher.
   const chapter6RateGateEnabled = true;
   if (!chapter6RateGateEnabled) return false;
@@ -165,7 +166,11 @@ function isFolderLocked(folder) {
   return !(Number.isFinite(rate) && rate >= 100);
 }
 
-function showChapterFolderUnlockMessage(button) {
+function getChapterFolderUnlockMessage(folder) {
+  return folder?.id === "chapter7" ? "6-13読了で解禁" : "レート100以上で解禁";
+}
+
+function showChapterFolderUnlockMessage(button, folder) {
   let message = document.getElementById("chapterFolderUnlockMessage");
   if (!message) {
     message = document.createElement("div");
@@ -175,7 +180,7 @@ function showChapterFolderUnlockMessage(button) {
     document.body.appendChild(message);
   }
 
-  message.textContent = "レート100以上で解禁";
+  message.textContent = getChapterFolderUnlockMessage(folder);
   const rect = button.getBoundingClientRect();
   message.style.right = `${window.innerWidth - rect.left + 10}px`;
   message.style.top = `${rect.top + rect.height / 2}px`;
@@ -850,7 +855,7 @@ async function loadSongList() {
   await Promise.all([loadMapSelectContext(), loadMapRewardSongCatalog(), loadSelectBackgroundNames()]);
   const response = await fetch("songs/songlist.json");
   const data = await response.json();
-  folders = data.folders;
+  folders = data.folders.filter(folder => folder.id !== "chapter7");
 
   const allSongIds = folders.flatMap(f => f.songs);
   for (let songId of allSongIds) {
@@ -1052,7 +1057,7 @@ function renderFolderButtons() {
     if (index === selectedFolderIndex && !locked) btn.classList.add("selected");
     if (locked) {
       btn.classList.add("chapterLocked");
-      btn.setAttribute("aria-label", `${folder.name}、レート100以上で解禁`);
+      btn.setAttribute("aria-label", `${folder.name}、${getChapterFolderUnlockMessage(folder)}`);
       btn.setAttribute("aria-disabled", "true");
       btn.innerHTML = `<span class="folderButtonLockIcon" aria-hidden="true">🔒</span>`;
     } else {
@@ -1066,7 +1071,7 @@ function renderFolderButtons() {
 
     btn.addEventListener("click", () => {
       if (locked) {
-        showChapterFolderUnlockMessage(btn);
+        showChapterFolderUnlockMessage(btn, folder);
         return;
       }
       if (index === selectedFolderIndex) return;
@@ -2902,9 +2907,9 @@ function getTopRateCharts() {
       if (bestScore <= 0) continue;
 
       const difficulty = Number(chart.level || 0);
-      const scoreRatio = bestScore / 1000000;
+      const scoreRatio = Math.min(1, Math.max(0, bestScore / 1000000));
       const rateConstant = Math.round(
-        difficulty * Math.pow(scoreRatio, 6) / Math.pow(0.95, 5) * RATE_GAIN_MULTIPLIER * 1000
+        difficulty * Math.pow(scoreRatio, 8) / Math.pow(0.95, 5) * RATE_GAIN_MULTIPLIER * 1000
       ) / 1000;
 
       rateCharts.push({
@@ -3336,9 +3341,9 @@ function calculatePlayerRate(songList) {
 
       if (bestScore <= 0) continue;
 
-      const scoreRatio = bestScore / 1000000;
+      const scoreRatio = Math.min(1, Math.max(0, bestScore / 1000000));
       const rateConstantRaw =
-        difficulty * Math.pow(scoreRatio, 6) / Math.pow(0.95, 5) * RATE_GAIN_MULTIPLIER;
+        difficulty * Math.pow(scoreRatio, 8) / Math.pow(0.95, 5) * RATE_GAIN_MULTIPLIER;
 
       // 単曲レートは小数第3位まで保持する。
       const rateConstant = Math.round(rateConstantRaw * 1000) / 1000;

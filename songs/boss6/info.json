@@ -2,7 +2,7 @@
   "title": "Eventual War",
   "artist": "Falln Leav",
    "background":"background.png",
-  "charts":[{"difficulty": "BASIC","level": 10.3,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 13.8, "file": "expert.txt" }, { "difficulty": "FRACTURE", "displayDifficulty": "ECLIPSE", "level": 15.8, "file": "eclipse.txt" }],
+  "charts":[{"difficulty": "BASIC","level": 10.5,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 14.3, "file": "expert.txt" }, { "difficulty": "FRACTURE", "displayDifficulty": "ECLIPSE", "level": 15.8, "file": "eclipse.txt" }],
   "achievementTitles": [
   {
     "id": "boss6achieve0",

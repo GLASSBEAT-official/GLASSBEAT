@@ -2,7 +2,7 @@
   "title": "START!!",
   "artist": "Regu",
    "background":"background.png",
-  "charts":[{"difficulty": "BASIC","level": 1.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 3.0, "file": "expert.txt" },{ "difficulty": "ECLIPSE", "level": 7.3, "file": "eclipse.txt" }],
+  "charts":[{"difficulty": "BASIC","level": 1.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 3.0, "file": "expert.txt" },{ "difficulty": "ECLIPSE", "level": 7.2, "file": "eclipse.txt" }],
   "achievementTitles": [
   {
     "id": "first-note",

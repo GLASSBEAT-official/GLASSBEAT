@@ -35,6 +35,12 @@
     "name": "運命の変奏曲",
     "image": "assets/folders/unmei.png",
     "songs": ["song51","song12","song49","song50","song53","song47","song52","song48","song57","song54","boss6"]
+  },
+   {
+    "id": "chapter7",
+    "name": "終焉の絶唱",
+    "image": "assets/folders/syuen.png",
+    "songs": []
   }
   ]
 }

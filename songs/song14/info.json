@@ -2,5 +2,5 @@
   "title": "Heaven's gate",
   "artist": "Popoti",
    "background":"background.png",
-  "charts":[{"difficulty": "BASIC","level": 4.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 9.2, "file": "expert.txt" },{ "difficulty": "ECLIPSE", "level": 10.9, "file": "eclipse.txt" }]
+  "charts":[{"difficulty": "BASIC","level": 4.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 9.2, "file": "expert.txt" },{ "difficulty": "ECLIPSE", "level": 11.0, "file": "eclipse.txt" }]
 }

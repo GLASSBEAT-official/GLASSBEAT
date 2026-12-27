@@ -2,7 +2,7 @@
   "title": "F13",
   "artist": "Judah",
    "background":"background.png",
-  "charts":[{"difficulty": "BASIC","level": 9.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 11.8, "file": "expert.txt" },{ "difficulty": "FRACTURE", "displayDifficulty": "ECLIPSE", "level": 14.2, "file": "fracture.txt" }],
+  "charts":[{"difficulty": "BASIC","level": 9.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 12.1, "file": "expert.txt" },{ "difficulty": "FRACTURE", "displayDifficulty": "ECLIPSE", "level": 14.6, "file": "fracture.txt" }],
     "achievementTitles": [
   {
     "id": "song54achieve",

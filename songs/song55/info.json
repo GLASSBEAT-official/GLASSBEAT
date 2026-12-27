@@ -3,7 +3,7 @@
   "artist": "Shugo Sekine feat.ゆきまめ",
    "background":"background.png",
    "shardUnlockCost": 100,
-  "charts":[{"difficulty": "BASIC","level": 5,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 9.8, "file": "expert.txt" }],
+  "charts":[{"difficulty": "BASIC","level": 5,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 9.9, "file": "expert.txt" }],
    "achievementTitles": [
   {
     "id": "song55achieve",

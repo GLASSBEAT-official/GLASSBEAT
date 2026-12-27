@@ -2,5 +2,5 @@
   "title": "Aqua Sparking!!!",
   "artist": "EigHt × 茶葉のぎか",
    "background":"background.png",
-  "charts":[{"difficulty": "BASIC","level": 4,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 10.2, "file": "expert.txt" }]
+  "charts":[{"difficulty": "BASIC","level": 4,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 10.3, "file": "expert.txt" }]
 }

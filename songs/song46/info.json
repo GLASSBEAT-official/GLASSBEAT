@@ -3,7 +3,7 @@
   "artist": "Lalot.",
    "background":"background.png",
   "shardUnlockCost": 150,
-  "charts":[{"difficulty": "BASIC","level": 8.2,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 11.8, "file": "expert.txt" }],
+  "charts":[{"difficulty": "BASIC","level": 8.2,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 12.0, "file": "expert.txt" }],
     "achievementTitles": [
   {
     "id": "song37achieve",

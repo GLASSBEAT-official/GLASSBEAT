@@ -3,7 +3,7 @@
   "artist": "Frums",
    "background":"background.png",
      "scrappedChart": {
-    "level": 12.9
+    "level": 13.2
   },
   "charts":[{"difficulty": "BASIC","level": 7.9,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 10.8, "file": "expert.txt" }]
 }

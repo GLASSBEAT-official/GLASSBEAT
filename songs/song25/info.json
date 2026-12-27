@@ -3,7 +3,7 @@
   "artist": "リイカ",
   "shardUnlockCost": 50,
    "background":"background.png",
-  "charts":[{"difficulty": "BASIC","level": 2,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 6, "file": "expert.txt" }],
+  "charts":[{"difficulty": "BASIC","level": 2,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 7.1, "file": "expert.txt" }],
   "achievementTitles": [
   {
     "id": "song25achieve",
