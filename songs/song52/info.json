@@ -2,7 +2,7 @@
   "title": "Noesis",
   "artist": "まんぼう二等兵",
    "background":"background.png",
-  "charts":[{"difficulty": "BASIC","level": 7.3,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 10.9, "file": "expert.txt" },{ "difficulty": "FRACTURE", "level": 13.4, "file": "fracture.txt" }],
+  "charts":[{"difficulty": "BASIC","level": 7.3,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 10.9, "file": "expert.txt" },{ "difficulty": "FRACTURE", "level": 13.3, "file": "fracture.txt" }],
        "achievementTitles": [
   {
     "id": "song52achieve",

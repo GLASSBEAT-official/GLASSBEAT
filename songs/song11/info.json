@@ -2,7 +2,7 @@
   "title": "グラビティプレア",
   "artist": "流星のサイトシーイングfeat.朝比奈こん",
    "background":"background.png",
-  "charts":[{"difficulty": "BASIC","level": 3.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 7.2, "file": "expert.txt" }],
+  "charts":[{"difficulty": "BASIC","level": 3.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 7.2, "file": "expert.txt" },{ "difficulty": "ECLIPSE", "level": 8.3, "file": "eclipse.txt" }],
   "achievementTitles": [
   {
     "id": "song11",

@@ -1,6 +1,6 @@
 @bpm,200
 @timesig,4
-@offset,55
+@offset,70
 @speed,61,0/1,0.7
 @speed,68,0/1,0.8
 @speed,73,0/1,1.0
