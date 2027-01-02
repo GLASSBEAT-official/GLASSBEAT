@@ -1,7 +1,7 @@
 {
   "title": "背後霊による背後争奪戦",
   "artist": "EN_OKAWA",
-   "background":"background.png",
+   "background":"../shared/glassbeat-background.png",
   "charts":[{"difficulty": "BASIC","level": 2.0,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 7.4, "file": "expert.txt" }],
    "achievementTitles": [
   {

@@ -1,0 +1,9 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('select.js','utf8');
+const fn=source.slice(source.indexOf('function selectFirstFolderSong('),source.indexOf('function renderFolderButtons('));
+const song=(id,third)=>({id,info:{charts:[{difficulty:'BASIC'},{difficulty:'EXPERT'},...(third?[{difficulty:third}]:[])]}});
+function choose(songs,{difficulty=2,scrapped=false,hidden=[]}={}){let selected;const c={selectedDifficulty:difficulty,selectedScrapped:scrapped,getVisibleSongs:()=>songs,isEclipseDifficultyHidden:id=>hidden.includes(id),selectSong(index){selected={index,difficulty:c.selectedDifficulty};}};vm.createContext(c);vm.runInContext(fn,c);c.selectFirstFolderSong();return selected;}
+test('FR/EC selection skips songs without a third chart and picks the first in display order',()=>{assert.deepEqual(choose([song('a'),song('b','FRACTURE'),song('c','ECLIPSE')]),{index:1,difficulty:2});assert.deepEqual(choose([song('c','ECLIPSE'),song('b','FRACTURE')]),{index:0,difficulty:2});});
+test('hidden ECLIPSE is skipped without exposing it',()=>{assert.deepEqual(choose([song('a','ECLIPSE'),song('b'),song('c','FRACTURE')],{hidden:['a']}),{index:2,difficulty:2});});
+test('a tab with no visible third chart falls back to the first EXPERT',()=>{assert.deepEqual(choose([song('a'),song('b')]),{index:0,difficulty:1});assert.deepEqual(choose([song('a','ECLIPSE')],{hidden:['a']}),{index:0,difficulty:1});});
+test('BASIC, EXPERT and hidden-chart selections retain the existing first-song behavior',()=>{const songs=[song('a'),song('b','FRACTURE')];for(const difficulty of [0,1])assert.deepEqual(choose(songs,{difficulty}),{index:0,difficulty});assert.deepEqual(choose(songs,{scrapped:true}),{index:0,difficulty:2});});

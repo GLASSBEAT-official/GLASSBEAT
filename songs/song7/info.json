@@ -1,6 +1,6 @@
 {
   "title": "噓つきパラノイア",
   "artist": "Napi",
-   "background":"background.png",
+   "background":"../shared/glassbeat-background.png",
   "charts":[{"difficulty": "BASIC","level": 7.7,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 11.3, "file": "expert.txt" }]
 }

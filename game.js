@@ -5830,9 +5830,35 @@ function updateTrialBoundaryCrossed(currentMs,chartEndTime) {
   return currentMs-trialBoundaryStartedAt>=3200;
 }
 
+function saveBoss6EndingScore() {
+  updateRank();
+  const saveData = getSaveData();
+  const finalScore = Math.round(score);
+  const currentChart = getCurrentChartInfo();
+  if (!saveData[currentSong]) saveData[currentSong] = {};
+  const record = saveData[currentSong][currentScoreKey] ||= {};
+  record.played = true;
+  record.level = Number(currentChart.level || 0);
+  if (finalScore > (record.bestScore || 0)) record.bestScore = finalScore;
+  if (!record.bestRank || finalScore >= (record.bestScore || 0)) record.bestRank = rankText.textContent;
+  if (life > 0) record.cleared = true;
+  if (missCount === 0) record.fullCombo = true;
+  if (missCount === 0 && goodCount === 0) record.allPerfect = true;
+  if (yellowPerfectCount === getTotalJudgementNoteCount()) record.ultimatePerfect = true;
+  unlockSongAchievementTitles(saveData, currentChart);
+  if (life > 0 && missCount === 1) unlockSpecialTitle(saveData, 'clearWithOneMiss');
+  if (life > 0 && maxCombo >= 1000) unlockSpecialTitle(saveData, 'clearWithThousandCombo');
+  if (yellowPerfectCount === getTotalJudgementNoteCount()) unlockRecordTitle(saveData, 'anyUltimatePerfect');
+  saveData.profile ||= {};
+  saveData.profile.rate = calculateRateFromSaveData(saveData);
+  unlockRateTitles(saveData, saveData.profile.rate);
+  localStorage.setItem('rhythmGame', JSON.stringify(saveData));
+}
+
 let boss6EndingStoryStarted=false;
 function beginBoss6EndingStory(){
   if(boss6EndingStoryStarted)return;
+  saveBoss6EndingScore();
   globalThis.Boss6Trial.complete();
   boss6EndingStoryStarted=true;started=false;starting=true;paused=true;normalClearReady=false;
   clearGuardianSlip();pauseMusicPlayback();trialCrossedSE.pause();pauseButton.disabled=true;

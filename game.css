@@ -1446,8 +1446,11 @@ body.boss3UnlockMinimalHud #game .lane {
   100% { transform: translateY(0); }
 }
 
-/* Only challenge modes place damage notes above chart notes. */
+/* Bullet challenges stack DUAL above damage, with ordinary notes below damage. */
 body.damageNotesInFront{--damage-note-z:96}
+body.damageNotesInFront #game #noteClipLayer .note.dual {
+  z-index: 97 !important;
+}
 #game #noteClipLayer .damageNote,
 #game #noteClipLayer .damageLongShape {
   z-index: var(--damage-note-z, 1) !important;

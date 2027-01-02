@@ -2,7 +2,7 @@
   "title": "Liar",
   "artist": "nm free music",
   "shardUnlockCost": 150,
-   "background":"background.png",
+   "background":"../shared/glassbeat-background.png",
   "charts":[{"difficulty": "BASIC","level": 8.1,"file":"basic.txt"}, { "difficulty": "EXPERT", "level": 11.6, "file": "expert.txt" }],
   "achievementTitles": [
   {

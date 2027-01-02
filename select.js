@@ -1046,6 +1046,21 @@ function compareSongTitles(aTitle, bTitle) {
   return collator.compare(aSortTitle, bSortTitle);
 }
 
+function selectFirstFolderSong() {
+  let index = 0;
+  if (selectedDifficulty === 2 && !selectedScrapped) {
+    const thirdDifficultyIndex = getVisibleSongs().findIndex(song =>
+      song.info.charts[2] && !isEclipseDifficultyHidden(song.id, 2)
+    );
+    if (thirdDifficultyIndex >= 0) {
+      index = thirdDifficultyIndex;
+    } else {
+      selectedDifficulty = 1;
+    }
+  }
+  selectSong(index);
+}
+
 function renderFolderButtons() {
   const area = document.getElementById("folderButtons");
   area.innerHTML = "";
@@ -1081,8 +1096,7 @@ function renderFolderButtons() {
       document.querySelectorAll(".folderButton").forEach((b, i) => {
         b.classList.toggle("selected", i === index);
       });
-      renderSongList();
-      selectSong(0);
+      selectFirstFolderSong();
       saveLastSelection(); // ← 追加
     });
 
